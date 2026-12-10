@@ -42,6 +42,7 @@ body{margin:0;background:#F6F7F9;font-family:Inter,system-ui,sans-serif;color:#0
 .stage-fixed{padding:32px;overflow-x:auto;background:#EEF1F5}
 .stage-fixed > .dc-board{margin:0 auto;background:#FFFFFF;box-shadow:0 0 0 1px #E4E7EC}
 .dc-error{max-width:720px;margin:40px auto;padding:16px;border:1px solid #FDECEA;background:#FFFFFF;color:#B42318;font-size:14px}
+
 </style>
 </head>
 <body>
@@ -54,12 +55,12 @@ body{margin:0;background:#F6F7F9;font-family:Inter,system-ui,sans-serif;color:#0
   <h1>NkabomPay merchant platform: UI design</h1>
   <p>26 screens from the design canvas. Open any screen to see it full size.</p>
   <p>Links inside the screens work, so you can click through the merchant dashboard and the ops console the way a user would. The Tap to Pay prototype is fully clickable.</p>
-  <section><h2>Foundations</h2><ul><li><a href="#foundations">Foundations &amp; screen inventory</a><span>Frame, 1440 × 1780</span></li><li><a href="#component-sidebar">Component: Sidebar</a><span>Frame, 240 × 1000</span></li><li><a href="#component-topbar">Component: Top bar</a><span>Frame, 1200 × 72</span></li></ul></section><section><h2>Sign-in &amp; onboarding</h2><ul><li><a href="#sign-in">Sign in</a><span>Full page</span></li><li><a href="#onboarding">Onboarding: settlement account</a><span>Full page</span></li></ul></section><section><h2>Merchant dashboard</h2><ul><li><a href="#overview">Overview</a><span>Full page</span></li><li><a href="#transactions">Transactions</a><span>Full page</span></li><li><a href="#transaction-detail">Transaction detail</a><span>Full page</span></li><li><a href="#payments">Payment links &amp; QR</a><span>Full page</span></li><li><a href="#settlements">Settlements</a><span>Full page</span></li><li><a href="#reports">Reports</a><span>Full page</span></li><li><a href="#outlets">Outlets</a><span>Full page</span></li><li><a href="#support">Support &amp; disputes</a><span>Full page</span></li><li><a href="#developers">Developers</a><span>Full page</span></li><li><a href="#team-and-roles">Settings: team &amp; roles</a><span>Full page</span></li><li><a href="#customers">Customers</a><span>Full page</span></li></ul></section><section><h2>Mobile</h2><ul><li><a href="#mobile">Merchant mobile app</a><span>Frame, 1390 × 1000</span></li><li><a href="#tap-to-pay-demo">Tap to Pay: try it</a><span>Frame, 470 × 1000</span></li><li><a href="#tap-to-pay">Tap to Pay: full flow</a><span>Frame, 2680 × 1100</span></li></ul></section><section><h2>Internal ops console</h2><ul><li><a href="#component-ops-nav">Component: Ops navigation</a><span>Frame, 1440 × 64</span></li><li><a href="#control-room">Ops: Control room</a><span>Full page</span></li><li><a href="#process-onboarding">Process 1: Merchant onboarding</a><span>Full page</span></li><li><a href="#process-payments">Process 2: Payment collection</a><span>Full page</span></li><li><a href="#process-settlement">Process 3: Settlement &amp; reconciliation</a><span>Full page</span></li><li><a href="#process-support">Process 4: Support &amp; disputes</a><span>Full page</span></li><li><a href="#process-incidents">Process 5: Partner incidents</a><span>Full page</span></li></ul></section>
+  <section><h2>Foundations</h2><ul><li><a href="#foundations">Foundations &amp; screen inventory</a><span>Frame, 1440 × 2252</span></li><li><a href="#component-sidebar">Component: Sidebar</a><span>Frame, 240 × 1000</span></li><li><a href="#component-topbar">Component: Top bar</a><span>Frame, 1200 × 72</span></li></ul></section><section><h2>Sign-in &amp; onboarding</h2><ul><li><a href="#sign-in">Sign in</a><span>Full page</span></li><li><a href="#onboarding">Onboarding: settlement account</a><span>Full page</span></li></ul></section><section><h2>Merchant dashboard</h2><ul><li><a href="#overview">Overview</a><span>Full page</span></li><li><a href="#transactions">Transactions</a><span>Full page</span></li><li><a href="#transaction-detail">Transaction detail</a><span>Full page</span></li><li><a href="#payments">Payment links &amp; QR</a><span>Full page</span></li><li><a href="#settlements">Settlements</a><span>Full page</span></li><li><a href="#reports">Reports</a><span>Full page</span></li><li><a href="#outlets">Outlets</a><span>Full page</span></li><li><a href="#support">Support &amp; disputes</a><span>Full page</span></li><li><a href="#developers">Developers</a><span>Full page</span></li><li><a href="#team-and-roles">Settings: team &amp; roles</a><span>Full page</span></li><li><a href="#customers">Customers</a><span>Full page</span></li></ul></section><section><h2>Mobile</h2><ul><li><a href="#mobile">Merchant mobile app</a><span>Frame, 1390 × 1000</span></li><li><a href="#tap-to-pay-demo">Tap to Pay: try it</a><span>Frame, 470 × 1000</span></li><li><a href="#tap-to-pay">Tap to Pay: full flow</a><span>Frame, 2680 × 1100</span></li></ul></section><section><h2>Internal ops console</h2><ul><li><a href="#component-ops-nav">Component: Ops navigation</a><span>Frame, 1440 × 64</span></li><li><a href="#control-room">Ops: Control room</a><span>Full page</span></li><li><a href="#process-onboarding">Process 1: Merchant onboarding</a><span>Full page</span></li><li><a href="#process-payments">Process 2: Payment collection</a><span>Full page</span></li><li><a href="#process-settlement">Process 3: Settlement &amp; reconciliation</a><span>Full page</span></li><li><a href="#process-support">Process 4: Support &amp; disputes</a><span>Full page</span></li><li><a href="#process-incidents">Process 5: Partner incidents</a><span>Full page</span></li></ul></section>
 </div>
 <div id="stage" hidden></div>
 <template id="tpl-Main">
 
-<div style="width: 1440px; height: 1780px; box-sizing: border-box; background: #FFFFFF; font-family: Inter, system-ui, sans-serif; color: #0E1726; display: flex; flex-direction: column">
+<div style="width: 1440px; box-sizing: border-box; background: #FFFFFF; font-family: Inter, system-ui, sans-serif; color: #0E1726; display: flex; flex-direction: column">
 
   <header style="background: #0C2A22; color: #FFFFFF; padding: 56px 80px 48px; display: flex; justify-content: space-between; align-items: flex-end; gap: 40px">
     <div style="display: flex; flex-direction: column; gap: 20px">
@@ -71,29 +72,30 @@ body{margin:0;background:#F6F7F9;font-family:Inter,system-ui,sans-serif;color:#0
       <p style="margin: 0; font-size: 16px; line-height: 1.6; color: #C7D6CF; max-width: 680px">Design reference for the merchant dashboard, mobile app and internal operations console. Every money screen states which party provides the service: NkabomPay, the licensed PSP partner, or the settlement bank partner.</p>
     </div>
     <dl style="margin: 0; display: grid; grid-template-columns: auto auto; column-gap: 24px; row-gap: 8px; font-size: 13px; color: #C7D6CF">
-      <dt>Version</dt><dd style="margin: 0; color: #FFFFFF">1.0 · December 2026</dd>
+      <dt>Version</dt><dd style="margin: 0; color: #FFFFFF">1.0</dd>
+      <dt>Date</dt><dd style="margin: 0; color: #FFFFFF">December 2026</dd>
       <dt>Owner</dt><dd style="margin: 0; color: #FFFFFF">Head of IT &amp; Systems</dd>
       <dt>Status</dt><dd style="margin: 0; color: #FFFFFF">Draft for leadership review</dd>
     </dl>
   </header>
 
-  <div style="padding: 48px 80px; display: flex; flex-direction: column; gap: 48px">
+  <div style="padding: 48px 80px 64px; display: flex; flex-direction: column; gap: 48px">
 
-    <section style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px">
-      <div style="border: 1px solid #E4E7EC; border-radius: 10px; padding: 24px; display: flex; flex-direction: column; gap: 8px">
-        <span style="font-size: 12px; font-weight: 600; color: #0B6E4F; letter-spacing: 0.06em; text-transform: uppercase">Principle 01</span>
-        <h3 style="margin: 0; font-size: 18px; font-weight: 600">Say who does what</h3>
-        <p style="margin: 0; font-size: 14px; line-height: 1.55; color: #586174">Each payment, settlement and support case shows the responsible party. NkabomPay is not a bank and never implies it holds funds.</p>
-      </div>
-      <div style="border: 1px solid #E4E7EC; border-radius: 10px; padding: 24px; display: flex; flex-direction: column; gap: 8px">
-        <span style="font-size: 12px; font-weight: 600; color: #0B6E4F; letter-spacing: 0.06em; text-transform: uppercase">Principle 02</span>
-        <h3 style="margin: 0; font-size: 18px; font-weight: 600">Numbers that reconcile</h3>
-        <p style="margin: 0; font-size: 14px; line-height: 1.55; color: #586174">Gross, fees and net always appear together. Every figure links back to the transactions and settlement batch behind it.</p>
-      </div>
-      <div style="border: 1px solid #E4E7EC; border-radius: 10px; padding: 24px; display: flex; flex-direction: column; gap: 8px">
-        <span style="font-size: 12px; font-weight: 600; color: #0B6E4F; letter-spacing: 0.06em; text-transform: uppercase">Principle 03</span>
-        <h3 style="margin: 0; font-size: 18px; font-weight: 600">Plain language</h3>
-        <p style="margin: 0; font-size: 14px; line-height: 1.55; color: #586174">Written for shop owners and accountants, not engineers. Status words are consistent across web, mobile and reports.</p>
+    <section style="display: flex; flex-direction: column; gap: 16px">
+      <h2 style="margin: 0; font-size: 20px; font-weight: 600">Design principles</h2>
+      <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px">
+        <div style="border: 1px solid #E4E7EC; border-radius: 10px; padding: 24px; display: flex; flex-direction: column; gap: 8px">
+          <h3 style="margin: 0; font-size: 18px; font-weight: 600">Say who does what</h3>
+          <p style="margin: 0; font-size: 14px; line-height: 1.55; color: #586174">Each payment, settlement and support case shows the responsible party. NkabomPay is not a bank and never implies it holds funds.</p>
+        </div>
+        <div style="border: 1px solid #E4E7EC; border-radius: 10px; padding: 24px; display: flex; flex-direction: column; gap: 8px">
+          <h3 style="margin: 0; font-size: 18px; font-weight: 600">Numbers that reconcile</h3>
+          <p style="margin: 0; font-size: 14px; line-height: 1.55; color: #586174">Gross, fees and net always appear together. Every figure links back to the transactions and settlement batch behind it.</p>
+        </div>
+        <div style="border: 1px solid #E4E7EC; border-radius: 10px; padding: 24px; display: flex; flex-direction: column; gap: 8px">
+          <h3 style="margin: 0; font-size: 18px; font-weight: 600">Plain language</h3>
+          <p style="margin: 0; font-size: 14px; line-height: 1.55; color: #586174">Written for shop owners and accountants, not engineers. Status words are consistent across web, mobile and reports.</p>
+        </div>
       </div>
     </section>
 
@@ -108,11 +110,14 @@ body{margin:0;background:#F6F7F9;font-family:Inter,system-ui,sans-serif;color:#0
           <div style="display: flex; flex-direction: column; gap: 8px"><div style="height: 72px; border-radius: 8px; background: #0E1726"></div><span style="font-size: 13px; font-weight: 600">Ink</span><span style="font-size: 12px; color: #586174">#0E1726 · text</span></div>
           <div style="display: flex; flex-direction: column; gap: 8px"><div style="height: 72px; border-radius: 8px; background: #586174"></div><span style="font-size: 13px; font-weight: 600">Slate</span><span style="font-size: 12px; color: #586174">#586174 · muted</span></div>
           <div style="display: flex; flex-direction: column; gap: 8px"><div style="height: 72px; border-radius: 8px; background: #E4E7EC"></div><span style="font-size: 13px; font-weight: 600">Line</span><span style="font-size: 12px; color: #586174">#E4E7EC · borders</span></div>
-          <div style="display: flex; flex-direction: column; gap: 8px"><div style="height: 72px; border-radius: 8px; background: #F6F7F9; border: 1px solid #E4E7EC"></div><span style="font-size: 13px; font-weight: 600">Ground</span><span style="font-size: 12px; color: #586174">#F6F7F9 · page</span></div>
+          <div style="display: flex; flex-direction: column; gap: 8px"><div style="height: 72px; border-radius: 8px; background: #F6F7F9; box-shadow: inset 0 0 0 1px #E4E7EC"></div><span style="font-size: 13px; font-weight: 600">Ground</span><span style="font-size: 12px; color: #586174">#F6F7F9 · page</span></div>
         </div>
       </div>
       <div style="display: flex; flex-direction: column; gap: 16px">
-        <h2 style="margin: 0; font-size: 20px; font-weight: 600">Type · Inter</h2>
+        <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 16px">
+          <h2 style="margin: 0; font-size: 20px; font-weight: 600">Typography</h2>
+          <span style="font-size: 13px; color: #586174">Inter, weights 400 to 700</span>
+        </div>
         <div style="border: 1px solid #E4E7EC; border-radius: 10px; padding: 24px; display: flex; flex-direction: column; gap: 14px">
           <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 16px"><span style="font-size: 32px; font-weight: 600; letter-spacing: -0.02em">GH₵ 41,286.10</span><span style="font-size: 12px; color: #586174">Display 32/600</span></div>
           <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 16px"><span style="font-size: 22px; font-weight: 600">Page title</span><span style="font-size: 12px; color: #586174">H1 22/600</span></div>
@@ -174,27 +179,40 @@ body{margin:0;background:#F6F7F9;font-family:Inter,system-ui,sans-serif;color:#0
         <div style="grid-column: span 2; border: 1px solid #E4E7EC; border-radius: 10px; overflow: hidden">
           <div style="padding: 16px 24px; font-size: 12px; font-weight: 600; color: #586174; letter-spacing: 0.06em; text-transform: uppercase; border-bottom: 1px solid #E4E7EC">Table row</div>
           <div style="display: grid; grid-template-columns: 1.4fr 1.2fr 1fr 1fr 0.9fr; gap: 16px; padding: 12px 24px; background: #F9FAFB; font-size: 12px; font-weight: 600; color: #586174; text-transform: uppercase; letter-spacing: 0.04em"><span>Reference</span><span>Payer</span><span>Channel</span><span style="text-align: right">Amount</span><span>Status</span></div>
-          <div style="display: grid; grid-template-columns: 1.4fr 1.2fr 1fr 1fr 0.9fr; gap: 16px; padding: 14px 24px; font-size: 14px; align-items: center; border-top: 1px solid #E4E7EC"><span style="font-family: ui-monospace, Menlo, monospace; font-size: 13px">NKP-2412-8F3K2</span><span>Kwame Boateng</span><span>Mobile money · MTN</span><span style="text-align: right; font-variant-numeric: tabular-nums; font-weight: 500">GH₵ 245.00</span><span><span style="display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px; border-radius: 999px; background: #E6F4EE; color: #0B6E4F; font-size: 12px; font-weight: 600">Successful</span></span></div>
+          <div style="display: grid; grid-template-columns: 1.4fr 1.2fr 1fr 1fr 0.9fr; gap: 16px; padding: 14px 24px; font-size: 14px; align-items: center; border-top: 1px solid #E4E7EC"><span style="font-family: ui-monospace, Menlo, monospace; font-size: 13px">NKP-2412-8F3K2</span><span>Kwame Boateng</span><span style="white-space: nowrap">MoMo · MTN</span><span style="text-align: right; font-variant-numeric: tabular-nums; font-weight: 500; white-space: nowrap">GH₵ 245.00</span><span><span style="display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px; border-radius: 999px; background: #E6F4EE; color: #0B6E4F; font-size: 12px; font-weight: 600"><span style="width: 6px; height: 6px; border-radius: 50%; background: #0B6E4F"></span>Successful</span></span></div>
         </div>
       </div>
     </section>
 
     <section style="display: flex; flex-direction: column; gap: 16px">
-      <h2 style="margin: 0; font-size: 20px; font-weight: 600">Screen inventory</h2>
-      <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px">
-        <a href="SignIn.dc.html" style="border: 1px solid #E4E7EC; border-radius: 10px; padding: 16px 18px; text-decoration: none; color: #0E1726; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 14px; font-weight: 600">Sign in</span><span style="font-size: 13px; color: #586174">Email, password, 2-step code</span></a>
-        <a href="Onboarding.dc.html" style="border: 1px solid #E4E7EC; border-radius: 10px; padding: 16px 18px; text-decoration: none; color: #0E1726; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 14px; font-weight: 600">Onboarding</span><span style="font-size: 13px; color: #586174">Business, owners, outlets, settlement</span></a>
-        <a href="Overview.dc.html" style="border: 1px solid #E4E7EC; border-radius: 10px; padding: 16px 18px; text-decoration: none; color: #0E1726; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 14px; font-weight: 600">Overview</span><span style="font-size: 13px; color: #586174">Today, trends, next settlement</span></a>
-        <a href="Transactions.dc.html" style="border: 1px solid #E4E7EC; border-radius: 10px; padding: 16px 18px; text-decoration: none; color: #0E1726; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 14px; font-weight: 600">Transactions</span><span style="font-size: 13px; color: #586174">Search, filter, export</span></a>
-        <a href="TransactionDetail.dc.html" style="border: 1px solid #E4E7EC; border-radius: 10px; padding: 16px 18px; text-decoration: none; color: #0E1726; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 14px; font-weight: 600">Transaction detail</span><span style="font-size: 13px; color: #586174">Timeline, parties, refund, concern</span></a>
-        <a href="Customers.dc.html" style="border: 1px solid #E4E7EC; border-radius: 10px; padding: 16px 18px; text-decoration: none; color: #0E1726; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 14px; font-weight: 600">Customers</span><span style="font-size: 13px; color: #586174">Segments, profiles, payment history</span></a>
-        <a href="Payments.dc.html" style="border: 1px solid #E4E7EC; border-radius: 10px; padding: 16px 18px; text-decoration: none; color: #0E1726; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 14px; font-weight: 600">Payment links &amp; QR</span><span style="font-size: 13px; color: #586174">Collect via partner channels</span></a>
-        <a href="Settlements.dc.html" style="border: 1px solid #E4E7EC; border-radius: 10px; padding: 16px 18px; text-decoration: none; color: #0E1726; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 14px; font-weight: 600">Settlements</span><span style="font-size: 13px; color: #586174">Batches, payouts, reconciliation</span></a>
-        <a href="Reports.dc.html" style="border: 1px solid #E4E7EC; border-radius: 10px; padding: 16px 18px; text-decoration: none; color: #0E1726; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 14px; font-weight: 600">Reports</span><span style="font-size: 13px; color: #586174">Templates, schedules, accountant access</span></a>
-        <a href="Outlets.dc.html" style="border: 1px solid #E4E7EC; border-radius: 10px; padding: 16px 18px; text-decoration: none; color: #0E1726; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 14px; font-weight: 600">Outlets</span><span style="font-size: 13px; color: #586174">Multi-branch performance</span></a>
-        <a href="Support.dc.html" style="border: 1px solid #E4E7EC; border-radius: 10px; padding: 16px 18px; text-decoration: none; color: #0E1726; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 14px; font-weight: 600">Support &amp; disputes</span><span style="font-size: 13px; color: #586174">Cases routed to the right party</span></a>
-        <a href="Developers.dc.html" style="border: 1px solid #E4E7EC; border-radius: 10px; padding: 16px 18px; text-decoration: none; color: #0E1726; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 14px; font-weight: 600">Developers</span><span style="font-size: 13px; color: #586174">Keys, webhooks, integration projects</span></a>
-        <a href="Settings.dc.html" style="border: 1px solid #E4E7EC; border-radius: 10px; padding: 16px 18px; text-decoration: none; color: #0E1726; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 14px; font-weight: 600">Settings</span><span style="font-size: 13px; color: #586174">Team, roles, security, approvals</span></a>
+      <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 16px">
+        <h2 style="margin: 0; font-size: 20px; font-weight: 600">Screen inventory</h2>
+        <span style="font-size: 13px; color: #586174">25 screens and components. Select any row to open it.</span>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; align-items: start">
+
+        <div style="display: flex; flex-direction: column; gap: 16px">
+          <template data-sc="for" list="{{leftGroups}}" as="g" hint-placeholder-count="2">
+            <div style="border: 1px solid #E4E7EC; border-radius: 10px; overflow: hidden">
+              <div style="display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 12px 16px; background: #F9FAFB; font-size: 12px; font-weight: 600; color: #586174; letter-spacing: 0.06em; text-transform: uppercase"><span>{{g.name}}</span><span style="letter-spacing: 0; text-transform: none; font-weight: 500">{{g.count}}</span></div>
+              <template data-sc="for" list="{{g.items}}" as="s" hint-placeholder-count="6">
+                <a href="{{s.href}}" style="display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 12px 16px; border-top: 1px solid #E4E7EC; text-decoration: none; color: #0E1726"><span style="font-size: 14px; font-weight: 600; white-space: nowrap">{{s.title}}</span><span style="font-size: 13px; color: #586174; text-align: right">{{s.desc}}</span></a>
+              </template>
+            </div>
+          </template>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 16px">
+          <template data-sc="for" list="{{rightGroups}}" as="g" hint-placeholder-count="3">
+            <div style="border: 1px solid #E4E7EC; border-radius: 10px; overflow: hidden">
+              <div style="display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 12px 16px; background: #F9FAFB; font-size: 12px; font-weight: 600; color: #586174; letter-spacing: 0.06em; text-transform: uppercase"><span>{{g.name}}</span><span style="letter-spacing: 0; text-transform: none; font-weight: 500">{{g.count}}</span></div>
+              <template data-sc="for" list="{{g.items}}" as="s" hint-placeholder-count="4">
+                <a href="{{s.href}}" style="display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 12px 16px; border-top: 1px solid #E4E7EC; text-decoration: none; color: #0E1726"><span style="font-size: 14px; font-weight: 600; white-space: nowrap">{{s.title}}</span><span style="font-size: 13px; color: #586174; text-align: right">{{s.desc}}</span></a>
+              </template>
+            </div>
+          </template>
+        </div>
+
       </div>
     </section>
 
@@ -2954,7 +2972,51 @@ body{margin:0;background:#F6F7F9;font-family:Inter,system-ui,sans-serif;color:#0
 <script type="text/x-dc-src" data-name="Main">
 class Component extends DCLogic {
   renderVals() {
-    return {};
+    const group = (name, items, noun = 'screen') => ({
+      name,
+      count: items.length + ' ' + noun + (items.length === 1 ? '' : 's'),
+      items: items.map(([file, title, desc]) => ({ href: file + '.dc.html', title, desc })),
+    });
+    const leftGroups = [
+      group('Sign-in and onboarding', [
+        ['SignIn', 'Sign in', 'Email, password, 2-step code'],
+        ['Onboarding', 'Onboarding', 'Business, owners, outlets, settlement account'],
+      ]),
+      group('Merchant dashboard, web', [
+        ['Overview', 'Overview', 'Today, trends, next settlement'],
+        ['Transactions', 'Transactions', 'Search, filter, export'],
+        ['TransactionDetail', 'Transaction detail', 'Timeline, parties, refund, concern'],
+        ['Customers', 'Customers', 'Segments, profiles, payment history'],
+        ['Payments', 'Payment links and QR', 'Collect through partner channels'],
+        ['Settlements', 'Settlements', 'Batches, payouts, reconciliation'],
+        ['Reports', 'Reports', 'Templates, schedules, accountant access'],
+        ['Outlets', 'Outlets', 'Performance for each location'],
+        ['Support', 'Support and disputes', 'Cases routed to the right party'],
+        ['Developers', 'Developers', 'Keys, webhooks, integration projects'],
+        ['Settings', 'Settings', 'Team, roles, security, approvals'],
+      ]),
+    ];
+    const rightGroups = [
+      group('Mobile', [
+        ['Mobile', 'Merchant mobile app', 'Home, payment detail, receive at the counter'],
+        ['TapToPayDemo', 'Tap to Pay prototype', 'Clickable: amount, tap, approved'],
+        ['TapToPay', 'Tap to Pay full flow', 'Six steps, from setup to a failed tap'],
+      ]),
+      group('Internal ops console', [
+        ['Admin', 'Control room', 'Status of every process at a glance'],
+        ['ProcOnboarding', 'Merchant onboarding', 'Process 1, application to first settlement'],
+        ['ProcPayments', 'Payment collection', 'Process 2, checkout to confirmed payment'],
+        ['ProcSettlement', 'Settlement and reconciliation', 'Process 3, batches to bank'],
+        ['ProcSupport', 'Support and disputes', 'Process 4, cases and partner hand-offs'],
+        ['ProcIncidents', 'Partner incidents', 'Process 5, PSP or bank outages'],
+      ]),
+      group('Shared components', [
+        ['Sidebar', 'Sidebar', 'Merchant navigation and business switcher'],
+        ['Topbar', 'Top bar', 'Page title, search, Live and Test'],
+        ['OpsNav', 'Ops navigation', 'Internal console tabs, staff only'],
+      ], 'component'),
+    ];
+    return { leftGroups, rightGroups };
   }
 }
 </script>
@@ -3845,7 +3907,8 @@ class Component extends DCLogic {
   }
 }
 </script>
-<script type="application/json" id="dc-boards">[{"name":"Main","slug":"foundations","title":"Foundations & screen inventory","page":"foundations","w":1440,"h":1780,"fill":false,"component":false,"defaults":{}},{"name":"Sidebar","slug":"component-sidebar","title":"Component: Sidebar","page":"foundations","w":240,"h":1000,"fill":false,"component":true,"defaults":{"active":"overview"}},{"name":"Topbar","slug":"component-topbar","title":"Component: Top bar","page":"foundations","w":1200,"h":72,"fill":false,"component":true,"defaults":{"title":"Overview","subtitle":"Thursday, 3 December 2026"}},{"name":"SignIn","slug":"sign-in","title":"Sign in","page":"access","w":1440,"h":900,"fill":true,"component":false,"defaults":{}},{"name":"Onboarding","slug":"onboarding","title":"Onboarding: settlement account","page":"access","w":1440,"h":1100,"fill":true,"component":false,"defaults":{}},{"name":"Overview","slug":"overview","title":"Overview","page":"merchant","w":1440,"h":1400,"fill":true,"component":false,"defaults":{}},{"name":"Transactions","slug":"transactions","title":"Transactions","page":"merchant","w":1440,"h":1250,"fill":true,"component":false,"defaults":{}},{"name":"TransactionDetail","slug":"transaction-detail","title":"Transaction detail","page":"merchant","w":1440,"h":1250,"fill":true,"component":false,"defaults":{}},{"name":"Payments","slug":"payments","title":"Payment links & QR","page":"merchant","w":1440,"h":1250,"fill":true,"component":false,"defaults":{}},{"name":"Settlements","slug":"settlements","title":"Settlements","page":"merchant","w":1440,"h":1250,"fill":true,"component":false,"defaults":{}},{"name":"Reports","slug":"reports","title":"Reports","page":"merchant","w":1440,"h":1250,"fill":true,"component":false,"defaults":{}},{"name":"Outlets","slug":"outlets","title":"Outlets","page":"merchant","w":1440,"h":1250,"fill":true,"component":false,"defaults":{}},{"name":"Support","slug":"support","title":"Support & disputes","page":"merchant","w":1440,"h":1250,"fill":true,"component":false,"defaults":{}},{"name":"Developers","slug":"developers","title":"Developers","page":"merchant","w":1440,"h":1250,"fill":true,"component":false,"defaults":{}},{"name":"Settings","slug":"team-and-roles","title":"Settings: team & roles","page":"merchant","w":1440,"h":1250,"fill":true,"component":false,"defaults":{}},{"name":"Customers","slug":"customers","title":"Customers","page":"merchant","w":1440,"h":1250,"fill":true,"component":false,"defaults":{}},{"name":"Mobile","slug":"mobile","title":"Merchant mobile app","page":"mobile","w":1390,"h":1000,"fill":false,"component":false,"defaults":{}},{"name":"TapToPayDemo","slug":"tap-to-pay-demo","title":"Tap to Pay: try it","page":"mobile","w":470,"h":1000,"fill":false,"component":false,"defaults":{}},{"name":"TapToPay","slug":"tap-to-pay","title":"Tap to Pay: full flow","page":"mobile","w":2680,"h":1100,"fill":false,"component":false,"defaults":{}},{"name":"OpsNav","slug":"component-ops-nav","title":"Component: Ops navigation","page":"internal","w":1440,"h":64,"fill":false,"component":true,"defaults":{"active":"overview"}},{"name":"Admin","slug":"control-room","title":"Ops: Control room","page":"internal","w":1440,"h":2500,"fill":true,"component":false,"defaults":{}},{"name":"ProcOnboarding","slug":"process-onboarding","title":"Process 1: Merchant onboarding","page":"internal","w":1440,"h":2400,"fill":true,"component":false,"defaults":{}},{"name":"ProcPayments","slug":"process-payments","title":"Process 2: Payment collection","page":"internal","w":1440,"h":2400,"fill":true,"component":false,"defaults":{}},{"name":"ProcSettlement","slug":"process-settlement","title":"Process 3: Settlement & reconciliation","page":"internal","w":1440,"h":2400,"fill":true,"component":false,"defaults":{}},{"name":"ProcSupport","slug":"process-support","title":"Process 4: Support & disputes","page":"internal","w":1440,"h":2400,"fill":true,"component":false,"defaults":{}},{"name":"ProcIncidents","slug":"process-incidents","title":"Process 5: Partner incidents","page":"internal","w":1440,"h":2400,"fill":true,"component":false,"defaults":{}}]</script>
+<script type="application/json" id="dc-boards">[{"name":"Main","slug":"foundations","title":"Foundations & screen inventory","page":"foundations","pageName":"Foundations","w":1440,"h":2252,"fill":false,"component":false,"defaults":{}},{"name":"Sidebar","slug":"component-sidebar","title":"Component: Sidebar","page":"foundations","pageName":"Foundations","w":240,"h":1000,"fill":false,"component":true,"defaults":{"active":"overview"}},{"name":"Topbar","slug":"component-topbar","title":"Component: Top bar","page":"foundations","pageName":"Foundations","w":1200,"h":72,"fill":false,"component":true,"defaults":{"title":"Overview","subtitle":"Thursday, 3 December 2026"}},{"name":"SignIn","slug":"sign-in","title":"Sign in","page":"access","pageName":"Sign-in & onboarding","w":1440,"h":900,"fill":true,"component":false,"defaults":{}},{"name":"Onboarding","slug":"onboarding","title":"Onboarding: settlement account","page":"access","pageName":"Sign-in & onboarding","w":1440,"h":1100,"fill":true,"component":false,"defaults":{}},{"name":"Overview","slug":"overview","title":"Overview","page":"merchant","pageName":"Merchant dashboard","w":1440,"h":1400,"fill":true,"component":false,"defaults":{}},{"name":"Transactions","slug":"transactions","title":"Transactions","page":"merchant","pageName":"Merchant dashboard","w":1440,"h":1250,"fill":true,"component":false,"defaults":{}},{"name":"TransactionDetail","slug":"transaction-detail","title":"Transaction detail","page":"merchant","pageName":"Merchant dashboard","w":1440,"h":1250,"fill":true,"component":false,"defaults":{}},{"name":"Payments","slug":"payments","title":"Payment links & QR","page":"merchant","pageName":"Merchant dashboard","w":1440,"h":1250,"fill":true,"component":false,"defaults":{}},{"name":"Settlements","slug":"settlements","title":"Settlements","page":"merchant","pageName":"Merchant dashboard","w":1440,"h":1250,"fill":true,"component":false,"defaults":{}},{"name":"Reports","slug":"reports","title":"Reports","page":"merchant","pageName":"Merchant dashboard","w":1440,"h":1250,"fill":true,"component":false,"defaults":{}},{"name":"Outlets","slug":"outlets","title":"Outlets","page":"merchant","pageName":"Merchant dashboard","w":1440,"h":1250,"fill":true,"component":false,"defaults":{}},{"name":"Support","slug":"support","title":"Support & disputes","page":"merchant","pageName":"Merchant dashboard","w":1440,"h":1250,"fill":true,"component":false,"defaults":{}},{"name":"Developers","slug":"developers","title":"Developers","page":"merchant","pageName":"Merchant dashboard","w":1440,"h":1250,"fill":true,"component":false,"defaults":{}},{"name":"Settings","slug":"team-and-roles","title":"Settings: team & roles","page":"merchant","pageName":"Merchant dashboard","w":1440,"h":1250,"fill":true,"component":false,"defaults":{}},{"name":"Customers","slug":"customers","title":"Customers","page":"merchant","pageName":"Merchant dashboard","w":1440,"h":1250,"fill":true,"component":false,"defaults":{}},{"name":"Mobile","slug":"mobile","title":"Merchant mobile app","page":"mobile","pageName":"Mobile","w":1390,"h":1000,"fill":false,"component":false,"defaults":{}},{"name":"TapToPayDemo","slug":"tap-to-pay-demo","title":"Tap to Pay: try it","page":"mobile","pageName":"Mobile","w":470,"h":1000,"fill":false,"component":false,"defaults":{}},{"name":"TapToPay","slug":"tap-to-pay","title":"Tap to Pay: full flow","page":"mobile","pageName":"Mobile","w":2680,"h":1100,"fill":false,"component":false,"defaults":{}},{"name":"OpsNav","slug":"component-ops-nav","title":"Component: Ops navigation","page":"internal","pageName":"Internal ops console","w":1440,"h":64,"fill":false,"component":true,"defaults":{"active":"overview"}},{"name":"Admin","slug":"control-room","title":"Ops: Control room","page":"internal","pageName":"Internal ops console","w":1440,"h":2500,"fill":true,"component":false,"defaults":{}},{"name":"ProcOnboarding","slug":"process-onboarding","title":"Process 1: Merchant onboarding","page":"internal","pageName":"Internal ops console","w":1440,"h":2400,"fill":true,"component":false,"defaults":{}},{"name":"ProcPayments","slug":"process-payments","title":"Process 2: Payment collection","page":"internal","pageName":"Internal ops console","w":1440,"h":2400,"fill":true,"component":false,"defaults":{}},{"name":"ProcSettlement","slug":"process-settlement","title":"Process 3: Settlement & reconciliation","page":"internal","pageName":"Internal ops console","w":1440,"h":2400,"fill":true,"component":false,"defaults":{}},{"name":"ProcSupport","slug":"process-support","title":"Process 4: Support & disputes","page":"internal","pageName":"Internal ops console","w":1440,"h":2400,"fill":true,"component":false,"defaults":{}},{"name":"ProcIncidents","slug":"process-incidents","title":"Process 5: Partner incidents","page":"internal","pageName":"Internal ops console","w":1440,"h":2400,"fill":true,"component":false,"defaults":{}}]</script>
+
 <script>
 (function () {
   'use strict';
@@ -4039,6 +4102,73 @@ class Component extends DCLogic {
     box.textContent = 'The screen "' + name + '" could not be drawn: ' + (err && err.message ? err.message : err);
     stage.replaceChildren(box);
   }
+
+  // Print mode: every screen stacked, one named @page per screen sized to fit it.
+  var PRINT_VIEWPORT_HEIGHT = 900;
+  var PRINT_MIN_WIDTH = 1440;
+
+  function pinViewportUnits(root) {
+    root.querySelectorAll('[style*="vh"]').forEach(function (el) {
+      ['minHeight', 'height', 'maxHeight'].forEach(function (prop) {
+        var m = (el.style[prop] || '').match(/^([\d.]+)vh$/);
+        if (m) el.style[prop] = (parseFloat(m[1]) * PRINT_VIEWPORT_HEIGHT / 100) + 'px';
+      });
+    });
+  }
+
+  function printSection(b, i) {
+    var sec = document.createElement('section');
+    sec.className = 'pp';
+    sec.style.width = (b.fill ? PRINT_MIN_WIDTH : Math.max(PRINT_MIN_WIDTH, b.w + 64)) + 'px';
+    var cap = document.createElement('header');
+    cap.className = 'pp-cap';
+    var t = document.createElement('b');
+    t.textContent = b.title;
+    var s = document.createElement('span');
+    s.textContent = b.pageName + ', page ' + (i + 2);
+    cap.append(t, s);
+    var body = document.createElement('div');
+    body.className = b.fill ? 'pp-body' : 'pp-body pp-fixed';
+    var m = createMount(b.name, Object.assign({}, b.defaults));
+    m.host.className = 'dc-board';
+    if (!b.fill) {
+      m.host.style.width = b.w + 'px';
+      m.host.style[b.component ? 'height' : 'minHeight'] = b.h + 'px';
+    }
+    body.appendChild(m.host);
+    sec.append(cap, body);
+    stage.appendChild(sec);
+    try { render(m); } catch (err) { console.error(err); body.textContent = 'Could not draw ' + b.title + ': ' + err.message; }
+    return sec;
+  }
+
+  function renderPrint() {
+    var sections = boards.map(printSection);
+    pinViewportUnits(stage);
+    var cover = document.getElementById('pp-cover');
+    if (cover) sections.unshift(cover);
+    var fontsReady = document.fonts ? document.fonts.ready : Promise.resolve();
+    fontsReady.then(function () {
+      requestAnimationFrame(function () {
+        requestAnimationFrame(function () {
+          var css = '';
+          sections.forEach(function (sec, i) {
+            var w = sec.offsetWidth;
+            var h = Math.ceil(sec.scrollHeight);
+            sec.style.height = h + 'px';
+            sec.style.setProperty('page', 'p' + i);
+            css += '@page p' + i + '{size:' + w + 'px ' + h + 'px;margin:0}\n';
+          });
+          var st = document.createElement('style');
+          st.textContent = css;
+          document.head.appendChild(st);
+          document.body.setAttribute('data-ready', String(sections.length));
+        });
+      });
+    });
+  }
+
+  if (window.__DC_PRINT__) { renderPrint(); return; }
 
   function go(slug) { location.hash = slug || INDEX_SLUG; }
   function currentBoard() { return bySlug[location.hash.slice(1)] || null; }
