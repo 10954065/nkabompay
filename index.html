@@ -912,41 +912,76 @@ body{margin:0;background:#F6F7F9;font-family:Inter,system-ui,sans-serif;color:#0
           <span style="font-size: 13px; color: #586174">21 batches · fees GH₵ 3,908.13</span>
         </div>
         <div style="background: #FFFFFF; border: 1px solid #E4E7EC; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 6px">
-          <span style="font-size: 13px; color: #586174">Under review</span>
-          <span style="font-size: 26px; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: #8A5A0B">GH₵ 84.00</span>
-          <span style="font-size: 13px; color: #586174">2 differences in STL-1129</span>
+          <span style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: #8A5A0B; font-weight: 500"><span style="width: 6px; height: 6px; border-radius: 50%; background: #B7791F"></span>Under review</span>
+          <span style="font-size: 26px; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums">GH₵ 84.00</span>
+          <span style="font-size: 13px; color: #586174">2 items in STL-1129 · answer by Fri 4 Dec</span>
         </div>
       </section>
 
       <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
-        <section style="flex: 2 1 600px; min-width: 0; background: #FFFFFF; border: 1px solid #E4E7EC; border-radius: 12px; overflow: hidden">
-          <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; padding: 18px 20px">
-            <h2 style="margin: 0; font-size: 16px; font-weight: 600">Settlement batches</h2>
-            <div style="display: flex; gap: 10px">
-              <select aria-label="Month" style="height: 38px; border: 1px solid #D0D5DD; border-radius: 8px; padding: 0 10px; font: 500 14px Inter, sans-serif; background: #FFFFFF"><option>December 2026</option><option>November 2026</option></select>
-              <button type="button" style="height: 38px; padding: 0 14px; border-radius: 8px; border: 1px solid #D0D5DD; background: #FFFFFF; color: #0E1726; font: 600 14px Inter, sans-serif">Export</button>
-            </div>
-          </div>
-          <div style="overflow-x: auto">
-            <div style="min-width: 760px">
-              <div style="display: grid; grid-template-columns: 1fr 1.2fr 0.7fr 1fr 0.8fr 1fr 1fr 1fr; gap: 12px; padding: 10px 20px; background: #F9FAFB; border-top: 1px solid #E4E7EC; font-size: 12px; font-weight: 600; color: #586174; text-transform: uppercase; letter-spacing: 0.04em"><span>Batch</span><span>Payments from</span><span style="text-align: right">Count</span><span style="text-align: right">Gross</span><span style="text-align: right">Fees</span><span style="text-align: right">Net paid</span><span>Status</span><span>Reconciled</span></div>
-              <template data-sc="for" list="{{batches}}" as="b" hint-placeholder-count="7">
-                <div style="display: grid; grid-template-columns: 1fr 1.2fr 0.7fr 1fr 0.8fr 1fr 1fr 1fr; gap: 12px; padding: 14px 20px; border-top: 1px solid #E4E7EC; font-size: 14px; align-items: center">
-                  <span style="font-family: ui-monospace, Menlo, monospace; font-size: 13px">{{b.id}}</span>
-                  <span style="display: flex; flex-direction: column; gap: 2px"><span>{{b.period}}</span><span style="font-size: 12px; color: #586174">{{b.paid}}</span></span>
-                  <span style="text-align: right; font-variant-numeric: tabular-nums">{{b.count}}</span>
-                  <span style="text-align: right; font-variant-numeric: tabular-nums">{{b.gross}}</span>
-                  <span style="text-align: right; font-variant-numeric: tabular-nums; color: #586174">{{b.fees}}</span>
-                  <span style="text-align: right; font-variant-numeric: tabular-nums; font-weight: 600">{{b.net}}</span>
-                  <span><span style="display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border-radius: 999px; background: {{b.s.bg}}; color: {{b.s.fg}}; font-size: 12px; font-weight: 600">{{b.status}}</span></span>
-                  <span style="font-size: 13px; color: {{b.recColor}}; font-weight: 500">{{b.rec}}</span>
+
+        <section aria-labelledby="review-title" style="flex: 2 1 600px; min-width: 0; background: #FFFFFF; border: 1px solid #E4E7EC; border-radius: 12px; overflow: hidden">
+          <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 16px; padding: 22px 24px 18px">
+            <div style="display: flex; gap: 14px; align-items: flex-start; min-width: 0; flex: 1 1 360px">
+              <span style="flex: none; width: 40px; height: 40px; border-radius: 10px; background: #FDF3E1; color: #8A5A0B; display: inline-flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5M11 8v3.5M11 14h.01"></path></svg></span>
+              <div style="display: flex; flex-direction: column; gap: 6px; min-width: 0">
+                <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px">
+                  <h2 id="review-title" style="margin: 0; font-size: 17px; font-weight: 600">Batch STL-1129 is under review</h2>
+                  <span style="display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px; border-radius: 999px; background: #FDF3E1; color: #8A5A0B; font-size: 12px; font-weight: 600; white-space: nowrap"><span style="width: 6px; height: 6px; border-radius: 50%; background: #B7791F"></span>Under review</span>
                 </div>
-              </template>
+                <p style="margin: 0; font-size: 14px; line-height: 1.55; color: #3E4C63; max-width: 560px">This batch was paid on Mon 30 Nov. Our daily check found 2 items that do not match the bank partner's file, worth GH₵ 84.00 in total. Everything else in the batch is matched.</p>
+              </div>
+            </div>
+            <a href="Support.dc.html" style="flex: none; display: inline-flex; align-items: center; height: 38px; padding: 0 14px; border-radius: 8px; border: 1px solid #D0D5DD; background: #FFFFFF; color: #0E1726; font-size: 14px; font-weight: 600; text-decoration: none; white-space: nowrap">View case SUP-3318</a>
+          </div>
+
+          <ol aria-label="Review progress" style="list-style: none; margin: 0; padding: 4px 24px 22px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr))">
+            <template data-sc="for" list="{{steps}}" as="s" hint-placeholder-count="4">
+              <li style="display: flex; flex-direction: column; gap: 10px; min-width: 0">
+                <span style="display: flex; align-items: center">
+                  <span style="flex: none; width: 24px; height: 24px; box-sizing: border-box; border-radius: 50%; border: 2px solid {{s.ring}}; background: {{s.fill}}; display: inline-flex; align-items: center; justify-content: center">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display: {{s.check}}"><path d="m5 12.5 4.5 4.5L19 7.5"></path></svg>
+                    <span style="display: {{s.dot}}; width: 8px; height: 8px; border-radius: 50%; background: #B7791F"></span>
+                  </span>
+                  <span style="flex: 1; height: 2px; margin: 0 8px; background: {{s.lineColor}}; visibility: {{s.line}}"></span>
+                </span>
+                <span style="display: flex; flex-direction: column; gap: 2px; padding-right: 12px">
+                  <span style="font-size: 13px; font-weight: 600; color: {{s.titleColor}}">{{s.title}}</span>
+                  <span style="font-size: 12px; line-height: 1.45; color: #586174">{{s.meta}}</span>
+                </span>
+              </li>
+            </template>
+          </ol>
+
+          <div style="border-top: 1px solid #E4E7EC">
+            <div style="display: grid; grid-template-columns: minmax(0, 2.6fr) minmax(0, 0.9fr) minmax(0, 0.9fr); gap: 16px; padding: 10px 24px; background: #F9FAFB; font-size: 12px; font-weight: 600; color: #586174; text-transform: uppercase; letter-spacing: 0.04em"><span>What does not match</span><span style="text-align: right">Amount</span><span>Status</span></div>
+            <template data-sc="for" list="{{items}}" as="it" hint-placeholder-count="2">
+              <div style="display: grid; grid-template-columns: minmax(0, 2.6fr) minmax(0, 0.9fr) minmax(0, 0.9fr); gap: 16px; padding: 14px 24px; border-top: 1px solid #E4E7EC; align-items: center">
+                <span style="display: flex; flex-direction: column; gap: 3px; min-width: 0">
+                  <span style="font-size: 14px; font-weight: 600">{{it.what}}</span>
+                  <span style="font-size: 13px; line-height: 1.5; color: #586174">{{it.detail}}</span>
+                  <span style="font-family: ui-monospace, Menlo, monospace; font-size: 12px; color: #3E4C63">{{it.ref}}</span>
+                </span>
+                <span style="text-align: right; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap">{{it.amount}}</span>
+                <span><span style="display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px; border-radius: 999px; background: #FDF3E1; color: #8A5A0B; font-size: 12px; font-weight: 600; white-space: nowrap"><span style="width: 6px; height: 6px; border-radius: 50%; background: #B7791F"></span>{{it.status}}</span></span>
+              </div>
+            </template>
+            <div style="display: grid; grid-template-columns: minmax(0, 2.6fr) minmax(0, 0.9fr) minmax(0, 0.9fr); gap: 16px; padding: 12px 24px; border-top: 1px solid #E4E7EC; font-size: 14px; font-weight: 600"><span>Total under review</span><span style="text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap">GH₵ 84.00</span><span></span></div>
+          </div>
+
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px 32px; padding: 18px 24px; background: #F6F7F9; border-top: 1px solid #E4E7EC; font-size: 13px; line-height: 1.55">
+            <div style="display: flex; flex-direction: column; gap: 4px">
+              <span style="font-weight: 600">What you need to do</span>
+              <span style="color: #3E4C63">Nothing for now. When the bank partner confirms, GH₵ 84.00 is added to your next settlement and we tell you by SMS and email. If a payment did not go through, the case explains why.</span>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 4px">
+              <span style="font-weight: 600">Who is handling it</span>
+              <span style="color: #3E4C63">Settlement bank partner, followed up by Ama Kyei from the NkabomPay reconciliation team.</span>
             </div>
           </div>
         </section>
 
-        <aside style="flex: 1 1 300px; display: flex; flex-direction: column; gap: 20px">
+        <aside style="flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 20px">
           <section style="background: #FFFFFF; border: 1px solid #E4E7EC; border-radius: 12px; padding: 24px; display: flex; flex-direction: column; gap: 14px">
             <h2 style="margin: 0; font-size: 16px; font-weight: 600">Settlement account</h2>
             <div style="display: flex; gap: 12px; align-items: center">
@@ -962,15 +997,49 @@ body{margin:0;background:#F6F7F9;font-family:Inter,system-ui,sans-serif;color:#0
             <span style="font-size: 12px; line-height: 1.5; color: #586174">Changes need approval from two account owners and a new proof of account. Settlements pause for up to 2 working days.</span>
           </section>
 
-          <section style="background: #FFFFFF; border: 1px solid #E4E7EC; border-radius: 12px; padding: 24px; display: flex; flex-direction: column; gap: 12px">
-            <h2 style="margin: 0; font-size: 16px; font-weight: 600">STL-1129 differences</h2>
-            <div style="display: flex; justify-content: space-between; font-size: 14px"><span>NKP-2911-77QD1 · not in bank file</span><span style="font-variant-numeric: tabular-nums">GH₵ 60.00</span></div>
-            <div style="display: flex; justify-content: space-between; font-size: 14px"><span>NKP-2911-77R08 · fee mismatch</span><span style="font-variant-numeric: tabular-nums">GH₵ 24.00</span></div>
-            <span style="font-size: 13px; color: #586174">Raised with the bank partner on 1 Dec · case SUP-3318</span>
-            <a href="Support.dc.html" style="font-size: 14px; font-weight: 600; text-decoration: none">Follow the case</a>
+          <section style="background: #FFFFFF; border: 1px solid #E4E7EC; border-radius: 12px; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+            <h2 style="margin: 0; font-size: 16px; font-weight: 600">How settlement works</h2>
+            <ol style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px">
+              <template data-sc="for" list="{{flow}}" as="f" hint-placeholder-count="4">
+                <li style="display: grid; grid-template-columns: 12px minmax(0, 1fr); gap: 12px">
+                  <span style="width: 8px; height: 8px; margin-top: 5px; border-radius: 50%; background: {{f.dot}}"></span>
+                  <span style="display: flex; flex-direction: column; gap: 2px">
+                    <span style="font-size: 13px; font-weight: 600">{{f.when}}</span>
+                    <span style="font-size: 13px; line-height: 1.5; color: #3E4C63">{{f.what}}</span>
+                  </span>
+                </li>
+              </template>
+            </ol>
           </section>
         </aside>
       </div>
+
+      <section style="background: #FFFFFF; border: 1px solid #E4E7EC; border-radius: 12px; overflow: hidden">
+        <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; padding: 18px 20px">
+          <h2 style="margin: 0; font-size: 16px; font-weight: 600">Settlement batches</h2>
+          <div style="display: flex; gap: 10px">
+            <select aria-label="Month" style="height: 38px; border: 1px solid #D0D5DD; border-radius: 8px; padding: 0 10px; font: 500 14px Inter, sans-serif; background: #FFFFFF"><option>December 2026</option><option>November 2026</option></select>
+            <button type="button" style="height: 38px; padding: 0 14px; border-radius: 8px; border: 1px solid #D0D5DD; background: #FFFFFF; color: #0E1726; font: 600 14px Inter, sans-serif">Export</button>
+          </div>
+        </div>
+        <div style="overflow-x: auto">
+          <div style="min-width: 900px">
+            <div style="display: grid; grid-template-columns: 0.9fr 1.4fr 0.6fr 1fr 0.8fr 1fr 1fr 1.1fr; gap: 12px; padding: 10px 20px; background: #F9FAFB; border-top: 1px solid #E4E7EC; font-size: 12px; font-weight: 600; color: #586174; text-transform: uppercase; letter-spacing: 0.04em"><span>Batch</span><span>Payments from</span><span style="text-align: right">Count</span><span style="text-align: right">Gross</span><span style="text-align: right">Fees</span><span style="text-align: right">Net paid</span><span>Status</span><span>Reconciled</span></div>
+            <template data-sc="for" list="{{batches}}" as="b" hint-placeholder-count="7">
+              <div style="display: grid; grid-template-columns: 0.9fr 1.4fr 0.6fr 1fr 0.8fr 1fr 1fr 1.1fr; gap: 12px; padding: 14px 20px; border-top: 1px solid #E4E7EC; font-size: 14px; align-items: center; background: {{b.rowBg}}">
+                <span style="font-family: ui-monospace, Menlo, monospace; font-size: 13px">{{b.id}}</span>
+                <span style="display: flex; flex-direction: column; gap: 2px"><span>{{b.period}}</span><span style="font-size: 12px; color: #586174">{{b.paid}}</span></span>
+                <span style="text-align: right; font-variant-numeric: tabular-nums">{{b.count}}</span>
+                <span style="text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap">{{b.gross}}</span>
+                <span style="text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; color: #586174">{{b.fees}}</span>
+                <span style="text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; font-weight: 600">{{b.net}}</span>
+                <span><span style="display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px; border-radius: 999px; background: {{b.s.bg}}; color: {{b.s.fg}}; font-size: 12px; font-weight: 600; white-space: nowrap"><span style="width: 6px; height: 6px; border-radius: 50%; background: {{b.s.dot}}"></span>{{b.status}}</span></span>
+                <span style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: {{b.recColor}}; font-weight: 500; white-space: nowrap"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display: {{b.warn}}"><path d="M12 3 2 20h20L12 3z"></path><path d="M12 10v4M12 17h.01"></path></svg>{{b.rec}}</span>
+              </div>
+            </template>
+          </div>
+        </div>
+      </section>
     </main>
   </div>
 </div>
@@ -3204,9 +3273,9 @@ class Component extends DCLogic {
 class Component extends DCLogic {
   renderVals() {
     const ST = {
-      Scheduled: { bg: '#EEF1F5', fg: '#3E4C63' },
-      Paid: { bg: '#E6F4EE', fg: '#0B6E4F' },
-      'Under review': { bg: '#FDF3E1', fg: '#8A5A0B' }
+      Scheduled: { bg: '#EEF1F5', fg: '#3E4C63', dot: '#3E4C63' },
+      Paid: { bg: '#E6F4EE', fg: '#0B6E4F', dot: '#0B6E4F' },
+      'Under review': { bg: '#FDF3E1', fg: '#8A5A0B', dot: '#B7791F' }
     };
     const batches = [
       ['STL-1204', '3 Dec', 'Due Fri 4 Dec', '1,284', '41,703.13', '417.03', '41,286.10', 'Scheduled', 'Not yet'],
@@ -3216,13 +3285,46 @@ class Component extends DCLogic {
       ['STL-1129', '27 to 29 Nov', 'Paid Mon 30 Nov, 09:31', '2,688', '86,210.75', '862.11', '85,264.64', 'Under review', '2 differences'],
       ['STL-1127', '26 Nov', 'Paid Fri 27 Nov, 09:08', '1,240', '41,006.00', '410.06', '40,595.94', 'Paid', 'Matched'],
       ['STL-1126', '25 Nov', 'Paid Thu 26 Nov, 09:10', '1,155', '38,522.40', '385.22', '38,137.18', 'Paid', 'Matched']
-    ].map(([id, period, paid, count, gross, fees, net, status, rec]) => ({
-      id, period, paid, count,
-      gross: 'GH₵ ' + gross, fees: 'GH₵ ' + fees, net: 'GH₵ ' + net,
-      status, s: ST[status], rec,
-      recColor: rec === 'Matched' ? '#0B6E4F' : (rec === 'Not yet' ? '#586174' : '#8A5A0B')
+    ].map(([id, period, paid, count, gross, fees, net, status, rec]) => {
+      const review = status === 'Under review';
+      return {
+        id, period, paid, count,
+        gross: 'GH₵ ' + gross, fees: 'GH₵ ' + fees, net: 'GH₵ ' + net,
+        status, s: ST[status], rec,
+        rowBg: review ? '#FFFBF2' : 'transparent',
+        warn: review ? 'inline' : 'none',
+        recColor: rec === 'Matched' ? '#0B6E4F' : (rec === 'Not yet' ? '#586174' : '#8A5A0B')
+      };
+    });
+
+    const STEP = {
+      done: { ring: '#0B6E4F', fill: '#0B6E4F', check: 'block', dot: 'none', lineColor: '#0B6E4F', titleColor: '#0E1726' },
+      current: { ring: '#B7791F', fill: '#FFFFFF', check: 'none', dot: 'block', lineColor: '#E4E7EC', titleColor: '#0E1726' },
+      next: { ring: '#D0D5DD', fill: '#FFFFFF', check: 'none', dot: 'none', lineColor: '#E4E7EC', titleColor: '#586174' }
+    };
+    const steps = [
+      ['Found by daily check', 'Mon 30 Nov, at payout', 'done'],
+      ['Raised with bank partner', 'Tue 1 Dec, case SUP-3318', 'done'],
+      ['Bank partner checking', '3 working days so far', 'current'],
+      ['Resolved', 'Expected by Fri 4 Dec', 'next']
+    ].map(([title, meta, state], i, all) => ({
+      title, meta, ...STEP[state],
+      line: i === all.length - 1 ? 'hidden' : 'visible'
     }));
-    return { batches };
+
+    const items = [
+      { what: 'Payment missing from the bank file', detail: 'Your customer paid on 29 Nov, but the payment is not in the settlement file the bank partner sent.', ref: 'NKP-2911-77QD1', amount: 'GH₵ 60.00', status: 'Checking' },
+      { what: 'Fee charged twice', detail: 'The processing fee for this payment was deducted two times.', ref: 'NKP-2911-77R08', amount: 'GH₵ 24.00', status: 'Checking' }
+    ];
+
+    const flow = [
+      ['Today', 'You collect card, MoMo and bank payments.', '#5FB38E'],
+      ['After midnight', 'The PSP partner batches them and takes fees.', '#5FB38E'],
+      ['Next working day, by 10:00', 'The bank partner pays the batch to you.', '#0B6E4F'],
+      ['Same day', 'NkabomPay checks the bank file for differences.', '#B7791F']
+    ].map(([when, what, dot]) => ({ when, what, dot }));
+
+    return { batches, steps, items, flow };
   }
 }
 </script>
