@@ -1,0 +1,12 @@
+node_modules/
+dist/
+coverage/
+*.log
+*.local
+.env
+.env.*
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+.netlify/

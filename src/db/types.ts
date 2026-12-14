@@ -1,0 +1,283 @@
+/** Row shapes for the tables in schema.sql. */
+
+export type Mode = 'live' | 'test';
+export type ChannelCode = 'momo_mtn' | 'momo_telecel' | 'momo_at' | 'card_visa' | 'card_mastercard' | 'bank_transfer';
+export type ChannelKind = 'momo' | 'card' | 'bank';
+export type TxnStatus = 'pending' | 'successful' | 'failed' | 'reversed';
+export type TxnSource = 'qr' | 'prompt' | 'link' | 'tap_to_pay' | 'card_terminal' | 'api';
+export type Role = 'owner' | 'finance' | 'outlet_manager' | 'accountant' | 'developer';
+export type MerchantStatus = 'onboarding' | 'live' | 'suspended' | 'closed';
+export type SettlementStatus = 'scheduled' | 'paid' | 'under_review' | 'bounced';
+export type CaseTopic = 'payment' | 'settlement' | 'dispute' | 'tools' | 'account';
+export type CaseStatus = 'new' | 'in_progress' | 'with_partner' | 'waiting_on_merchant' | 'resolved' | 'closed';
+
+export interface ChannelRow {
+  code: ChannelCode;
+  kind: ChannelKind;
+  label: string;
+  network_partner_id: string | null;
+  processor_partner_id: string;
+  fee_bps: number;
+  fee_cap: number | null;
+  status: 'normal' | 'degraded' | 'down';
+  base_success_rate: number;
+  avg_seconds: number;
+}
+
+export interface MerchantRow {
+  id: number;
+  legal_name: string;
+  trading_name: string;
+  business_type: 'company' | 'sole_proprietor';
+  industry: string;
+  region: string;
+  city: string;
+  email: string;
+  phone: string;
+  registration_number: string | null;
+  tin: string | null;
+  expected_monthly_sales: number | null;
+  status: MerchantStatus;
+  onboarding_step: number;
+  onboarding_owner_id: number | null;
+  waiting_on: string | null;
+  step_started_at: string | null;
+  risk_level: 'low' | 'medium' | 'high' | null;
+  risk_reason: string | null;
+  psp_merchant_ref: string | null;
+  daily_limit: number | null;
+  approved_channels: string | null;
+  requested_channels: string | null;
+  created_at: string;
+  submitted_at: string | null;
+  live_at: string | null;
+}
+
+export interface UserRow {
+  id: number;
+  email: string;
+  password_hash: string;
+  password_salt: string;
+  first_name: string;
+  last_name: string;
+  phone: string | null;
+  kind: 'merchant' | 'staff';
+  staff_team: string | null;
+  staff_title: string | null;
+  email_verified_at: string | null;
+  created_at: string;
+  last_active_at: string | null;
+}
+
+export interface MembershipRow {
+  id: number;
+  merchant_id: number;
+  user_id: number | null;
+  display_name: string;
+  email: string;
+  role: Role;
+  outlet_id: number | null;
+  status: 'active' | 'invited' | 'awaiting_approval' | 'removed';
+  invited_by: number | null;
+  approved_by: number | null;
+  created_at: string;
+  last_active_at: string | null;
+}
+
+export interface SessionRow {
+  token: string;
+  user_id: number;
+  merchant_id: number | null;
+  mode: Mode;
+  created_at: string;
+  expires_at: string;
+}
+
+export interface OutletRow {
+  id: number;
+  merchant_id: number;
+  name: string;
+  address: string;
+  city: string;
+  manager_name: string | null;
+  status: 'active' | 'setup_review' | 'closed';
+  created_at: string;
+}
+
+export interface CounterRow {
+  id: number;
+  outlet_id: number;
+  name: string;
+  method: 'static_qr' | 'qr_prompt' | 'card_terminal' | 'payment_link' | 'tap_to_pay';
+  qr_code: string;
+  status: 'active' | 'disabled';
+  created_at: string;
+}
+
+export interface CustomerRow {
+  id: number;
+  merchant_id: number;
+  name: string;
+  contact_key: string;
+  contact_masked: string;
+  email: string | null;
+  preferred_channel: ChannelCode | null;
+  home_outlet_id: number | null;
+  first_seen_at: string;
+}
+
+export interface PaymentLinkRow {
+  id: number;
+  merchant_id: number;
+  mode: Mode;
+  slug: string;
+  name: string;
+  description: string | null;
+  amount: number | null;
+  outlet_id: number | null;
+  status: 'active' | 'paused' | 'expired';
+  expires_at: string | null;
+  created_by: number | null;
+  created_at: string;
+}
+
+export interface TransactionRow {
+  id: number;
+  reference: string;
+  merchant_id: number;
+  mode: Mode;
+  outlet_id: number | null;
+  counter_id: number | null;
+  link_id: number | null;
+  customer_id: number | null;
+  channel: ChannelCode;
+  source: TxnSource;
+  payer_name: string;
+  payer_contact: string;
+  amount: number;
+  fee: number;
+  net: number;
+  status: TxnStatus;
+  failure_reason: string | null;
+  psp_reference: string | null;
+  description: string | null;
+  incident_id: string | null;
+  settlement_id: number | null;
+  created_at: string;
+  completed_at: string | null;
+}
+
+export interface SettlementRow {
+  id: number;
+  reference: string;
+  merchant_id: number;
+  period_start: string;
+  period_end: string;
+  txn_count: number;
+  gross: number;
+  fees: number;
+  refunds: number;
+  net: number;
+  status: SettlementStatus;
+  reconciliation: 'pending' | 'matched' | 'differences';
+  settlement_account_id: number | null;
+  due_at: string;
+  paid_at: string | null;
+  bank_reference: string | null;
+  created_at: string;
+}
+
+export interface SettlementDifferenceRow {
+  id: number;
+  settlement_id: number;
+  kind: 'missing_from_bank_file' | 'fee_charged_twice' | 'payout_bounced' | 'refund_deducted_twice' | 'not_in_our_records';
+  transaction_reference: string | null;
+  amount: number;
+  description: string;
+  status: 'checking' | 'resolved';
+  case_id: number | null;
+  owner: string | null;
+  found_at: string;
+  raised_at: string | null;
+  resolved_at: string | null;
+  resolution: string | null;
+}
+
+export interface SettlementAccountRow {
+  id: number;
+  merchant_id: number;
+  kind: 'bank' | 'momo';
+  provider: string;
+  branch: string | null;
+  account_name: string;
+  account_number: string;
+  status: 'pending' | 'verified' | 'rejected' | 'replaced';
+  is_active: number;
+  requested_by: number | null;
+  approved_by: number | null;
+  verified_at: string | null;
+  created_at: string;
+}
+
+export interface CaseRow {
+  id: number;
+  reference: string;
+  merchant_id: number;
+  topic: CaseTopic;
+  subject: string;
+  description: string | null;
+  status: CaseStatus;
+  priority: 'low' | 'normal' | 'high' | 'urgent';
+  owner_party: string;
+  assignee: string | null;
+  raised_by: string;
+  transaction_id: number | null;
+  settlement_id: number | null;
+  incident_id: string | null;
+  partner_reference: string | null;
+  due_at: string | null;
+  rating: number | null;
+  root_cause: string | null;
+  created_at: string;
+  updated_at: string;
+  resolved_at: string | null;
+}
+
+export interface IncidentRow {
+  id: string;
+  title: string;
+  channel: ChannelCode | null;
+  partner_id: string | null;
+  level: 1 | 2 | 3;
+  status: 'open' | 'monitoring' | 'resolved';
+  merchant_notice: string | null;
+  partner_ticket: string | null;
+  affected_merchants: number;
+  owner: string;
+  opened_at: string;
+  resolved_at: string | null;
+  lesson: string | null;
+}
+
+export interface NotificationRow {
+  id: number;
+  merchant_id: number | null;
+  audience: 'merchant' | 'staff';
+  kind: 'info' | 'success' | 'warning' | 'danger';
+  title: string;
+  body: string | null;
+  link: string | null;
+  created_at: string;
+  read_at: string | null;
+}
+
+export interface MessageRow {
+  id: number;
+  channel: 'email' | 'sms' | 'whatsapp';
+  recipient: string;
+  subject: string | null;
+  body: string;
+  merchant_id: number | null;
+  created_at: string;
+  read_at: string | null;
+}
