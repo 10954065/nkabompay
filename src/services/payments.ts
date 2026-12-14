@@ -12,8 +12,8 @@ export const TEST_INSTRUMENTS = [
   { kind: 'momo', channel: 'momo_mtn', label: 'MoMo · MTN', number: '0550000001', display: '055 000 0001', outcome: 'approve', result: 'Approved' },
   { kind: 'momo', channel: 'momo_telecel', label: 'MoMo · Telecel', number: '0500000002', display: '050 000 0002', outcome: 'decline', result: 'Declined' },
   { kind: 'momo', channel: 'momo_at', label: 'MoMo · AT', number: '0270000003', display: '027 000 0003', outcome: 'timeout', result: 'Times out' },
-  { kind: 'card', channel: 'card_visa', label: 'Card · Visa', number: '4123450000000018', display: '4123 4500 0000 0018', outcome: 'approve', result: 'Approved' },
-  { kind: 'card', channel: 'card_mastercard', label: 'Card · Mastercard', number: '5412750000000026', display: '5412 7500 0000 0026', outcome: 'decline', result: 'Declined' },
+  { kind: 'card', channel: 'card_visa', label: 'Card · Visa', number: '4123450000000019', display: '4123 4500 0000 0019', outcome: 'approve', result: 'Approved' },
+  { kind: 'card', channel: 'card_mastercard', label: 'Card · Mastercard', number: '5412750000000027', display: '5412 7500 0000 0027', outcome: 'decline', result: 'Declined' },
 ] as const;
 
 export type Outcome = 'approve' | 'decline' | 'timeout';
@@ -164,6 +164,7 @@ export function validatePayment(req: PaymentRequest): string | null {
   if (!req.payerName.trim()) return "Enter the customer's name.";
   if (req.channel.startsWith('momo') && !isValidGhanaMobile(req.payerContact)) return 'Enter a valid Ghana mobile money number, like 024 412 7781.';
   if (req.channel.startsWith('card') && !luhnValid(req.payerContact)) return 'That card number is not valid. Check the 16 digits.';
+  if (req.channel === 'bank_transfer' && !/^\d{10,16}$/.test(req.payerContact.replace(/\D/g, ''))) return 'Enter your bank account number, 10 to 16 digits.';
   return null;
 }
 
@@ -212,8 +213,10 @@ export function decideOutcome(mode: Mode, channel: ChannelRow, rawContact: strin
   return roll < successRate + (1 - successRate) * 0.48 ? 'timeout' : 'decline';
 }
 
-function failureReason(outcome: Outcome, channel: ChannelRow, degraded: boolean): string {
+/** Test declines always give the same reason; live declines follow channel health. */
+function failureReason(outcome: Outcome, channel: ChannelRow, mode: Mode, degraded: boolean): string {
   if (outcome === 'timeout') return FAILURE_REASONS.timeout;
+  if (mode === 'test') return channel.kind === 'card' ? FAILURE_REASONS.card : FAILURE_REASONS.pin;
   if (degraded) return FAILURE_REASONS.network;
   if (channel.kind === 'card') return FAILURE_REASONS.card;
   return Math.random() < 0.55 ? FAILURE_REASONS.pin : FAILURE_REASONS.funds;
@@ -230,7 +233,7 @@ export function completePayment(reference: string, outcome: Outcome, options: { 
     if (!txn) throw new Error(`Payment ${reference} was not found.`);
     if (txn.status !== 'pending') return txn;
     const channel = getChannel(txn.channel);
-    const incident = openIncidentFor(txn.channel);
+    const incident = txn.mode === 'live' ? openIncidentFor(txn.channel) : null;
     const completedAt = (outcome === 'timeout' ? addMinutes(new Date(txn.created_at), 1) : at).toISOString();
     if (outcome === 'approve') {
       const fee = feeFor(txn.amount, channel.fee_bps, channel.fee_cap);
@@ -240,7 +243,7 @@ export function completePayment(reference: string, outcome: Outcome, options: { 
       );
     } else {
       run("UPDATE transactions SET status = 'failed', failure_reason = ?, incident_id = ?, completed_at = ? WHERE id = ?", [
-        failureReason(outcome, channel, incident !== null),
+        failureReason(outcome, channel, txn.mode, incident !== null),
         incident,
         completedAt,
         txn.id,
@@ -253,15 +256,17 @@ export function completePayment(reference: string, outcome: Outcome, options: { 
   });
 }
 
+/** Mobile money payers get an SMS receipt; card and bank payers get an email when they gave one. */
 function sendReceipt(txn: TransactionRow, rawContact: string | undefined): void {
   const merchant = get<{ trading_name: string }>('SELECT trading_name FROM merchants WHERE id = ?', [txn.merchant_id]);
-  const recipient = txn.channel.startsWith('momo') && rawContact ? normalisePhone(rawContact) : txn.payer_contact;
-  sendMessage(
-    'sms',
-    recipient,
-    `You paid ${cedis(txn.amount)} to ${merchant?.trading_name ?? 'a merchant'}. Ref ${txn.reference}. Keep this message as your receipt.`,
-    { merchantId: txn.merchant_id },
-  );
+  const name = merchant?.trading_name ?? 'a merchant';
+  const body = `You paid ${cedis(txn.amount)} to ${name}. Ref ${txn.reference}. Keep this message as your receipt.`;
+  if (txn.channel.startsWith('momo') && rawContact) {
+    sendMessage('sms', normalisePhone(rawContact), body, { merchantId: txn.merchant_id });
+    return;
+  }
+  const email = txn.customer_id ? get<{ email: string | null }>('SELECT email FROM customers WHERE id = ?', [txn.customer_id])?.email : null;
+  if (email) sendMessage('email', email, body, { subject: `Your receipt from ${name}`, merchantId: txn.merchant_id });
 }
 
 /** Marks prompts nobody answered as failed, the way the PSP partner does after the 60-second window. */

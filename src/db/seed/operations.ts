@@ -153,8 +153,9 @@ export function seedRefundsAndDispute(at: Date, customers: Map<string, number>):
     message(caseId, 'staff', 'Selorm Dogbe', 'Sent to the PSP partner as a full refund. They usually finish within 2 working days.', new Date(opened.getTime() + 2 * HOUR));
     message(caseId, 'partner', 'PSP partner', `Refund processed to ${refunded.payer_contact}.`, closed);
     run(
-      `INSERT INTO refunds (reference, transaction_id, merchant_id, amount, reason, status, requested_by, approved_by, case_id, created_at, processed_at)
-       VALUES ('RFD-20931', ?, 10482, ?, 'Order cancelled after payment', 'processed', 'Akosua Mensah', 'Kwabena Mensah', ?, ?, ?)`,
+      `INSERT INTO refunds (reference, transaction_id, merchant_id, amount, reason, status, requested_by, requested_by_user, approved_by, approved_by_user, case_id, created_at, processed_at)
+       VALUES ('RFD-20931', ?, 10482, ?, 'Order cancelled after payment', 'processed', 'Akosua Mensah', (SELECT id FROM users WHERE email = 'akosua@asantewaakitchen.com.gh'),
+         'Kwabena Mensah', (SELECT id FROM users WHERE email = 'kwabena@asantewaakitchen.com.gh'), ?, ?, ?)`,
       [refunded.id, refunded.amount, caseId, iso(opened), iso(closed)],
     );
   }
@@ -164,8 +165,9 @@ export function seedRefundsAndDispute(at: Date, customers: Map<string, number>):
   );
   if (kwame) {
     run(
-      `INSERT INTO refunds (reference, transaction_id, merchant_id, amount, reason, status, requested_by, created_at)
-       VALUES ('RFD-21107', ?, 10482, ?, 'Charged twice for the same order at the counter', 'awaiting_approval', 'Esi Mensah', ?)`,
+      `INSERT INTO refunds (reference, transaction_id, merchant_id, amount, reason, status, requested_by, requested_by_user, created_at)
+       VALUES ('RFD-21107', ?, 10482, ?, 'Charged twice for the same order at the counter', 'awaiting_approval', 'Ama Kyei',
+         (SELECT id FROM users WHERE email = 'finance@asantewaakitchen.com.gh'), ?)`,
       [kwame.id, kwame.amount, iso(new Date(at.getTime() - 3 * HOUR))],
     );
   }
@@ -305,6 +307,12 @@ export function seedDecisions(at: Date): void {
   );
 }
 
+/** The payment behind the refund waiting for approval, so the notice opens where the Owner can decide. */
+function refundLink(): string {
+  const row = get<{ reference: string }>("SELECT t.reference FROM refunds r JOIN transactions t ON t.id = r.transaction_id WHERE r.reference = 'RFD-21107'");
+  return row ? `/transactions/${row.reference}` : '/transactions';
+}
+
 export function seedNotices(at: Date): void {
   const latestPaid = get<{ reference: string; net: number; paid_at: string }>(
     "SELECT reference, net, paid_at FROM settlements WHERE merchant_id = 10482 AND status = 'paid' ORDER BY paid_at DESC LIMIT 1",
@@ -312,7 +320,7 @@ export function seedNotices(at: Date): void {
   const notes: [string, string, string, string, Date][] = [
     ['warning', 'Customer dispute needs your evidence', 'Upload a delivery note for case SUP-3342 before the deadline.', '/support', new Date(at.getTime() - 50 * MINUTE)],
     ['info', 'Monthly statement is ready', 'Your statement for last month has been shared with your accountant.', '/reports', addDays(startOfDay(at), -Math.max(0, at.getUTCDate() - 1))],
-    ['warning', 'Refund waiting for approval', 'Esi Mensah asked to refund a payment from Kwame Boateng.', '/transactions', new Date(at.getTime() - 3 * HOUR)],
+    ['warning', 'Refund waiting for approval', 'Ama Kyei asked to refund a payment from Kwame Boateng.', refundLink(), new Date(at.getTime() - 3 * HOUR)],
   ];
   if (latestPaid) {
     notes.unshift(['success', `Settlement ${latestPaid.reference} paid`, `GH₵ ${(latestPaid.net / 100).toLocaleString('en-GH', { minimumFractionDigits: 2 })} was paid to account ••••4821.`, '/settlements', new Date(latestPaid.paid_at)]);

@@ -1,6 +1,7 @@
 import initSqlJs from 'sql.js';
 import type { Database, SqlJsStatic } from 'sql.js';
 import wasmUrl from 'sql.js/dist/sql-wasm-browser.wasm?url';
+import { downloadBlob } from '../lib/files';
 import { DATABASE_MAX_AGE_MS, SCHEMA_VERSION, getDatabase, getMeta, hasDatabase, onCommit, publishExternalChange, setDatabase } from './core';
 
 /**
@@ -186,12 +187,6 @@ export async function resetDemoData(): Promise<void> {
 
 /** Downloads the current database file, for inspection in any SQLite tool. */
 export function downloadDatabase(): void {
-  const bytes = exportBytes();
-  const blob = new Blob([bytes as BlobPart], { type: 'application/vnd.sqlite3' });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = `nkabompay-demo-${new Date().toISOString().slice(0, 10)}.sqlite`;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  const blob = new Blob([exportBytes() as BlobPart], { type: 'application/vnd.sqlite3' });
+  downloadBlob(`nkabompay-demo-${new Date().toISOString().slice(0, 10)}.sqlite`, blob);
 }

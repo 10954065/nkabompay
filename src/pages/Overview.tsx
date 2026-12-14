@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { Icon } from '../components/Icon';
 import type { IconName } from '../components/Icon';
+import { useNow } from '../components/listing';
 import { Topbar } from '../components/Shell';
 import { TxnBadge } from '../components/ui';
 import { useQuery } from '../hooks/useDb';
@@ -17,17 +18,6 @@ const KIND_LABEL = { momo: 'Mobile money', card: 'Card', bank: 'Bank transfer' }
 const KIND_COLOR = { momo: '#0B6E4F', card: '#5FB38E', bank: '#E3B45C' } as const;
 const KIND_PARTNER = { momo: 'PSP partner', card: 'PSP partner', bank: 'bank partner' } as const;
 const CHART_HEIGHT = 180;
-const TICK_MS = 30_000;
-
-/** Re-renders every 30 seconds so "today" figures and relative times stay current. */
-function useNow(): Date {
-  const [now, setNow] = useState(() => new Date());
-  useEffect(() => {
-    const timer = setInterval(() => setNow(new Date()), TICK_MS);
-    return () => clearInterval(timer);
-  }, []);
-  return now;
-}
 
 function niceMax(value: number): number {
   if (value <= 0) return 1000;
@@ -137,7 +127,7 @@ export function Overview() {
   const firstDayLive = mode === 'live' && merchant.live_at !== null && merchant.live_at >= startOfDay(now).toISOString();
   const items = [
     todo.failedToday > 0 && (
-      <AttentionItem key="f" to="/transactions?status=failed" icon="failed" bg="var(--bad-bg)" fg="var(--bad-fg)" title={`${count(todo.failedToday)} failed ${todo.failedToday === 1 ? 'payment' : 'payments'} today`} detail={todo.topFailure ? `Mostly: ${todo.topFailure.toLowerCase()}` : 'See the reasons'} />
+      <AttentionItem key="f" to="/transactions?status=failed&range=today" icon="failed" bg="var(--bad-bg)" fg="var(--bad-fg)" title={`${count(todo.failedToday)} failed ${todo.failedToday === 1 ? 'payment' : 'payments'} today`} detail={todo.topFailure ? `Mostly: ${todo.topFailure.toLowerCase()}` : 'See the reasons'} />
     ),
     todo.disputes.count > 0 && (
       <AttentionItem key="d" to="/support" icon="scale" bg="var(--warn-bg)" fg="var(--warn-fg)" title={`${todo.disputes.count} customer ${todo.disputes.count === 1 ? 'dispute' : 'disputes'} open`} detail={todo.disputes.respondBy ? `Respond by ${weekdayDayMonth(todo.disputes.respondBy)} · with PSP partner` : 'With PSP partner'} />
@@ -173,7 +163,7 @@ export function Overview() {
                 ))}
               </select>
             </label>
-            <Link to="/payments" className="btn btn-primary">
+            <Link to="/payments?new=1" className="btn btn-primary">
               <Icon name="plus" size={16} strokeWidth={2.2} />
               New payment link
             </Link>
@@ -290,7 +280,7 @@ export function Overview() {
               </Link>
             </div>
             <div className="table-wrap">
-              <table className="table" style={{ minWidth: 620 }}>
+              <table className="table table-compact" style={{ minWidth: 560 }}>
                 <thead>
                   <tr>
                     <th>Payer</th>

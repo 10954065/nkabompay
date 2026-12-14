@@ -3,7 +3,7 @@ import type { ChannelCode, TxnStatus } from '../types';
 import { randomString } from '../../lib/crypto';
 import { DAY, HOUR, MINUTE, addDays, dayMonth, iso, monthLong, startOfDay } from '../../lib/dates';
 import type { Random } from '../../lib/random';
-import { FAILURE_REASONS, TEST_INSTRUMENTS, maskContact } from '../../services/payments';
+import { FAILURE_REASONS, TEST_INSTRUMENTS, maskContact, upsertCustomer } from '../../services/payments';
 import { WEBHOOK_EVENTS } from '../../services/webhooks';
 import type { TxnWriter } from './activity';
 import type { SeededMerchant } from './merchants';
@@ -20,6 +20,14 @@ function seedTestPayments(rnd: Random, writer: TxnWriter, merchant: SeededMercha
   const link = get<{ id: number }>("SELECT id FROM payment_links WHERE slug = 'asantewaa-test-checkout'");
   const eastLegon = merchant.outlets[0];
   const refs: string[] = [];
+  const firstDay = addDays(startOfDay(at), -9);
+  const payers = new Map(
+    TEST_INSTRUMENTS.map((t) => {
+      const name = `Test payer ${t.number.slice(-4)}`;
+      const id = upsertCustomer({ merchantId: merchant.id, name, channel: t.channel as ChannelCode, contact: t.number, outletId: eastLegon.id, at: iso(firstDay) });
+      return [t.number, { id, name }] as const;
+    }),
+  );
   for (let day = 9; day >= 0; day--) {
     const count = day === 0 ? 24 : rnd.int(0, 7);
     const date = addDays(startOfDay(at), -day);
@@ -28,8 +36,9 @@ function seedTestPayments(rnd: Random, writer: TxnWriter, merchant: SeededMercha
       if (createdAt.getTime() > at.getTime() - 4 * MINUTE) continue;
       const instrument = rnd.weighted(TEST_INSTRUMENTS.map((t) => [t, t.outcome === 'approve' ? 5 : 2] as const));
       const status: TxnStatus = instrument.outcome === 'approve' ? 'successful' : 'failed';
-      const failure = instrument.outcome === 'timeout' ? FAILURE_REASONS.timeout : instrument.kind === 'card' ? FAILURE_REASONS.funds : FAILURE_REASONS.pin;
+      const failure = instrument.outcome === 'timeout' ? FAILURE_REASONS.timeout : instrument.kind === 'card' ? FAILURE_REASONS.card : FAILURE_REASONS.pin;
       const viaLink = link && rnd.chance(0.3);
+      const payer = payers.get(instrument.number);
       refs.push(
         writer.insert({
           merchantId: merchant.id,
@@ -37,10 +46,10 @@ function seedTestPayments(rnd: Random, writer: TxnWriter, merchant: SeededMercha
           outletId: eastLegon.id,
           counterId: null,
           linkId: viaLink ? link.id : null,
-          customerId: null,
+          customerId: payer?.id ?? null,
           channel: instrument.channel as ChannelCode,
           source: viaLink ? 'link' : 'api',
-          payerName: 'Test payer',
+          payerName: payer?.name ?? 'Test payer',
           payerContact: maskContact(instrument.channel as ChannelCode, instrument.number),
           amount: rnd.pick([1000, 2500, 4500, 12000, 50000]),
           status,

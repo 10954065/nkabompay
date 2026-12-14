@@ -80,7 +80,8 @@ function createDueBatches(merchantId: number, today: string, createdAt: string):
     const gross = items.reduce((sum, i) => sum + i.amount, 0);
     const fees = items.reduce((sum, i) => sum + i.fee, 0);
     const refundRows = all<{ id: number; amount: number }>(
-      "SELECT id, amount FROM refunds WHERE merchant_id = ? AND status = 'processed' AND settlement_id IS NULL AND processed_at < ?",
+      `SELECT r.id, r.amount FROM refunds r JOIN transactions t ON t.id = r.transaction_id
+       WHERE r.merchant_id = ? AND t.mode = 'live' AND r.status = 'processed' AND r.settlement_id IS NULL AND r.processed_at < ?`,
       [merchantId, `${payoutDay}T00:00:00.000Z`],
     );
     const refunds = refundRows.reduce((sum, r) => sum + r.amount, 0);

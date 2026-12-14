@@ -12,6 +12,11 @@ import { useToast } from './ui';
 const CODE_PATTERN = /\b(\d{6})\b/;
 const CHANNEL_LABEL: Record<MessageRow['channel'], string> = { email: 'Email', sms: 'SMS', whatsapp: 'WhatsApp' };
 
+/** Phone numbers are shown masked, the way the rest of the app shows them: "024 ••• 4417". */
+function shownRecipient(m: Pick<MessageRow, 'channel' | 'recipient'>): string {
+  return m.channel !== 'email' && /^0\d{9}$/.test(m.recipient) ? `${m.recipient.slice(0, 3)} ••• ${m.recipient.slice(-4)}` : m.recipient;
+}
+
 /**
  * The demo has no real email or SMS gateway. Everything the platform "sends"
  * (sign-in codes, receipts, notices) lands here so visitors can follow along.
@@ -70,7 +75,7 @@ export function DemoInbox() {
                   <div className="spread" style={{ gap: 8 }}>
                     <span className="row" style={{ gap: 8 }}>
                       <Icon name={m.channel === 'email' ? 'mail' : 'phone'} size={16} />
-                      <span className="small strong">{CHANNEL_LABEL[m.channel]} to {m.recipient}</span>
+                      <span className="small strong">{CHANNEL_LABEL[m.channel]} to {shownRecipient(m)}</span>
                     </span>
                     <span className="tiny muted">{ago(m.created_at)}</span>
                   </div>

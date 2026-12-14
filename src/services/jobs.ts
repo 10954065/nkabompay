@@ -1,6 +1,8 @@
 import { all, run, transaction } from '../db/core';
 import { addMinutes, iso } from '../lib/dates';
+import { expireLinks } from './links';
 import { expireStalePayments } from './payments';
+import { processPartnerRefunds } from './refunds';
 import { runSettlementCycle } from './settlements';
 import { simulateTraffic } from './simulator';
 import { MAX_ATTEMPTS, RETRY_MINUTES, responseFor } from './webhooks';
@@ -48,6 +50,8 @@ export function runJobs(at: Date = new Date()): void {
   const jobs: [string, () => unknown][] = [
     ['traffic', () => simulateTraffic(at)],
     ['expire', () => expireStalePayments(at)],
+    ['links', () => expireLinks(at)],
+    ['refunds', () => processPartnerRefunds(at)],
     ['settlement', () => runSettlementCycle(at)],
     ['webhooks', () => retryWebhooks(at)],
   ];

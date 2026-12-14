@@ -236,9 +236,12 @@ CREATE TABLE customers (
   email             TEXT,
   preferred_channel TEXT REFERENCES channels (code),
   home_outlet_id    INTEGER REFERENCES outlets (id),
+  note              TEXT,
   first_seen_at     TEXT NOT NULL,
   UNIQUE (merchant_id, contact_key)
 );
+
+CREATE INDEX idx_customers_merchant ON customers (merchant_id);
 
 -- ---------------------------------------------------------------------------
 -- Payment collection (Process 2)
@@ -252,6 +255,8 @@ CREATE TABLE payment_links (
   name        TEXT NOT NULL,
   description TEXT,
   amount      INTEGER CHECK (amount IS NULL OR amount > 0),
+  -- Comma-separated channel kinds the customer may pay with: momo, card, bank.
+  channels    TEXT NOT NULL DEFAULT 'momo,card',
   outlet_id   INTEGER REFERENCES outlets (id),
   status      TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'paused', 'expired')),
   expires_at  TEXT,
@@ -325,12 +330,19 @@ CREATE TABLE refunds (
   reason         TEXT NOT NULL,
   status         TEXT NOT NULL CHECK (status IN ('awaiting_approval', 'with_partner', 'processed', 'declined')),
   requested_by   TEXT NOT NULL,
+  -- Who asked and who decided, by user, so the approver is never the requester.
+  requested_by_user INTEGER REFERENCES users (id),
   approved_by    TEXT,
+  approved_by_user  INTEGER REFERENCES users (id),
+  approved_at    TEXT,
+  decline_note   TEXT,
   case_id        INTEGER REFERENCES cases (id),
   settlement_id  INTEGER REFERENCES settlements (id),
   created_at     TEXT NOT NULL,
   processed_at   TEXT
 );
+
+CREATE INDEX idx_refunds_transaction ON refunds (transaction_id);
 
 -- ---------------------------------------------------------------------------
 -- Settlement and reconciliation (Process 3)

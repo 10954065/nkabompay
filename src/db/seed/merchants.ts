@@ -239,10 +239,11 @@ export function seedAsantewaa(ctx: SeedContext): SeededMerchant {
   ];
   const owner = get<{ id: number }>('SELECT id FROM users WHERE email = ?', ['akosua@asantewaakitchen.com.gh'])?.id ?? null;
   merchant.links = links.map(([slug, name, description, amount, status, expires, weight], i) => {
+    const channels = slug === 'asantewaa-xmas-deposit' || slug === 'asantewaa-invoice' ? 'momo,card,bank' : 'momo,card';
     const id = run(
-      `INSERT INTO payment_links (merchant_id, mode, slug, name, description, amount, outlet_id, status, expires_at, created_by, created_at)
-       VALUES (?, 'live', ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [merchant.id, slug, name, description, amount, merchant.outlets[0].id, status, expires, owner, iso(addDays(ctx.at, -90 - i * 20))],
+      `INSERT INTO payment_links (merchant_id, mode, slug, name, description, amount, channels, outlet_id, status, expires_at, created_by, created_at)
+       VALUES (?, 'live', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [merchant.id, slug, name, description, amount, channels, merchant.outlets[0].id, status, expires, owner, iso(addDays(ctx.at, -90 - i * 20))],
     ).lastId;
     return { id, amount, weight };
   });

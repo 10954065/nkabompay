@@ -267,7 +267,11 @@ export function generateActivity(rnd: Random, writer: TxnWriter, profile: Activi
     const kept = isToday && profile.reserved ? leaveRoomFor(specs, profile.reserved.amount, new Date(at.getTime() - profile.reserved.minutes * MINUTE)) : specs;
     kept.forEach((spec) => writer.insert(spec));
   }
-  return new Map(pool.map((c) => [c.name, c.id]));
+  // Generated customers can share a name with a fixed regular. The fixed ones
+  // come first in the pool, so keep the first match for each name.
+  const byName = new Map<string, number>();
+  for (const c of pool) if (!byName.has(c.name)) byName.set(c.name, c.id);
+  return byName;
 }
 
 /**

@@ -123,6 +123,7 @@ export interface CustomerRow {
   email: string | null;
   preferred_channel: ChannelCode | null;
   home_outlet_id: number | null;
+  note: string | null;
   first_seen_at: string;
 }
 
@@ -134,6 +135,8 @@ export interface PaymentLinkRow {
   name: string;
   description: string | null;
   amount: number | null;
+  /** Comma-separated channel kinds: momo, card, bank. */
+  channels: string;
   outlet_id: number | null;
   status: 'active' | 'paused' | 'expired';
   expires_at: string | null;
@@ -165,6 +168,28 @@ export interface TransactionRow {
   settlement_id: number | null;
   created_at: string;
   completed_at: string | null;
+}
+
+export type RefundStatus = 'awaiting_approval' | 'with_partner' | 'processed' | 'declined';
+
+export interface RefundRow {
+  id: number;
+  reference: string;
+  transaction_id: number;
+  merchant_id: number;
+  amount: number;
+  reason: string;
+  status: RefundStatus;
+  requested_by: string;
+  requested_by_user: number | null;
+  approved_by: string | null;
+  approved_by_user: number | null;
+  approved_at: string | null;
+  decline_note: string | null;
+  case_id: number | null;
+  settlement_id: number | null;
+  created_at: string;
+  processed_at: string | null;
 }
 
 export interface SettlementRow {
