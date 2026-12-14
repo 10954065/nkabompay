@@ -705,7 +705,7 @@ p {
   border: 2px solid #fff;
 }
 .page {
-  padding: 28px 32px 56px;
+  padding: 28px 32px 136px;
   display: flex;
   flex-direction: column;
   gap: 24px;
@@ -917,10 +917,11 @@ p {
 .toast-error {
   background: var(--bad-fg);
 }
+/* Sits above the 64px hosting badge Netlify pins to the bottom right corner of the live site. */
 .inbox-fab {
   position: fixed;
   right: 20px;
-  bottom: 20px;
+  bottom: 80px;
   z-index: 50;
   height: 44px;
   padding: 0 16px 0 12px;
@@ -1250,7 +1251,7 @@ p {
     width: 100%;
   }
   .page {
-    padding: 20px 16px 72px;
+    padding: 20px 16px 144px;
   }
   .test-strip {
     padding: 8px 16px;
@@ -1266,7 +1267,7 @@ p {
 @media (max-width: 640px) {
   .inbox-fab {
     right: 16px;
-    bottom: 16px;
+    bottom: 80px;
     width: 48px;
     height: 48px;
     padding: 0;
@@ -1281,7 +1282,7 @@ p {
     right: -4px;
   }
   .auth-main {
-    padding-bottom: 96px;
+    padding-bottom: 144px;
   }
 }
 
