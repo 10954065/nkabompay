@@ -4,6 +4,7 @@ import { now } from '../lib/clock';
 import { apiKey, randomString } from '../lib/crypto';
 import { MINUTE } from '../lib/dates';
 import { audit, notify, sendMessage } from './notify';
+import { moveToStep } from './onboardingTimings';
 import { isValidGhanaMobile, normalisePhone } from './payments';
 
 /**
@@ -270,6 +271,45 @@ export function uploadDocument(merchantId: number, kind: DocumentKind, file: { n
   event(merchantId, 2, 'Uploaded a document', actor, DOCUMENT_LABEL[kind]);
 }
 
+/**
+ * After NkabomPay returns documents (step 2 again), the merchant uploads new
+ * ones. When none are left to replace, the application goes back to the
+ * document check.
+ */
+export function replaceReturnedDocument(
+  merchantId: number,
+  kind: DocumentKind,
+  file: { name: string; size: number },
+  by: { userId: number; name: string },
+): { backWithUs: boolean } {
+  if (!get("SELECT 1 FROM memberships WHERE merchant_id = ? AND user_id = ? AND role = 'owner' AND status = 'active'", [merchantId, by.userId])) {
+    throw new ApplicationError('Only an owner of this business can send its documents.');
+  }
+  if (!(kind in DOCUMENT_LABEL)) throw new ApplicationError('That is not one of the application documents.');
+  const merchant = get<MerchantRow>('SELECT * FROM merchants WHERE id = ?', [merchantId]);
+  if (!merchant || merchant.status !== 'onboarding' || !merchant.submitted_at || merchant.onboarding_step !== 2) {
+    throw new ApplicationError('Your documents are already with us. We will tell you if we need anything else.');
+  }
+  const current = get<{ status: string }>('SELECT status FROM merchant_documents WHERE merchant_id = ? AND kind = ?', [merchantId, kind]);
+  if (current && current.status !== 'rejected') throw new ApplicationError('We already have this document. Only the ones we returned need uploading again.');
+  const actor = by.name;
+  return transaction(() => {
+    uploadDocument(merchantId, kind, file, actor);
+    const outstanding = scalar<number>(
+      "SELECT 6 - COUNT(*) + SUM(status = 'rejected') FROM merchant_documents WHERE merchant_id = ?",
+      [merchantId],
+      6,
+    );
+    if (outstanding > 0) return { backWithUs: false };
+    const at = now().toISOString();
+    moveToStep(merchantId, 3, at, actor);
+    event(merchantId, 2, 'Documents complete', actor, 'Replacements uploaded');
+    notify(null, 'info', `${merchant.trading_name} sent new documents`, { audience: 'staff', link: `/ops/onboarding?app=${merchantId}`, body: 'Ready for the document check.', at });
+    audit(actor, 'Uploaded replacement documents', { merchantId, at });
+    return { backWithUs: true };
+  });
+}
+
 /** Sends the application to NkabomPay. Moves Process 1 to step 3 (document check). */
 export function submitApplication(merchantId: number, actor: string): void {
   const app = getApplication(merchantId);
@@ -282,11 +322,8 @@ export function submitApplication(merchantId: number, actor: string): void {
        VALUES (?, 'signed_terms', 'merchant-terms-accepted.pdf', 48000, 'uploaded', ?) ON CONFLICT (merchant_id, kind) DO NOTHING`,
       [merchantId, at.toISOString()],
     );
-    run(
-      `UPDATE merchants SET submitted_at = ?, onboarding_step = 3, step_started_at = ?, waiting_on = 'NkabomPay Onboarding to check documents'
-       WHERE id = ?`,
-      [at.toISOString(), at.toISOString(), merchantId],
-    );
+    run('UPDATE merchants SET submitted_at = ? WHERE id = ?', [at.toISOString(), merchantId]);
+    moveToStep(merchantId, 3, at.toISOString(), actor);
     event(merchantId, 1, 'Submitted the application', actor);
     event(merchantId, 2, 'Documents complete', actor, '6 of 6 uploaded');
     notify(null, 'info', `New application from ${app.merchant.trading_name}`, { audience: 'staff', link: '/ops/onboarding', body: 'Documents are ready to check.' });
@@ -299,6 +336,9 @@ export function submitApplication(merchantId: number, actor: string): void {
     audit(actor, 'Submitted merchant application', { merchantId });
   });
 }
+
+/** Recorded as the holder of steps run by the demo shortcut. */
+export const FAST_TRACK_HOLDER = 'Demo fast track';
 
 const FAST_TRACK: [number, string, string, string][] = [
   [3, 'Documents checked and complete', 'Abena Darko', 'All 6 documents readable and in date'],
@@ -334,6 +374,9 @@ export function fastTrackApproval(merchantId: number): void {
       [at, at, `PSP-M-${merchantId}`, channels, merchantId],
     );
     run("UPDATE merchant_documents SET status = 'accepted', reviewed_at = ? WHERE merchant_id = ?", [at, merchantId]);
+    // Marked as a fast track, so the operations console leaves it out of its averages.
+    run('INSERT INTO onboarding_timings (merchant_id, step, started_at, finished_at, handled_by) VALUES (?, 9, ?, ?, ?)', [merchantId, at, at, FAST_TRACK_HOLDER]);
+    moveToStep(merchantId, 10, at, FAST_TRACK_HOLDER);
     run("UPDATE settlement_accounts SET status = 'verified', is_active = 1, verified_at = ? WHERE merchant_id = ? AND status = 'pending'", [at, merchantId]);
     run("UPDATE outlets SET status = 'active' WHERE merchant_id = ? AND status = 'setup_review'", [merchantId]);
     const outlets = all<{ id: number }>('SELECT id FROM outlets WHERE merchant_id = ?', [merchantId]);

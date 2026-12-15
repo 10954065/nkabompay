@@ -8,6 +8,7 @@ import { runSettlementCycle } from '../../services/settlements';
 import { FOOD_HOURS, RETAIL_HOURS, TxnWriter, finaliseCustomers, generateActivity } from './activity';
 import type { ActivityProfile, FixedCustomer } from './activity';
 import { seedDeveloperData } from './developers';
+import { seedOnboardingHistory } from './onboardingHistory';
 import { seedAsantewaa, seedOnboardingQueue, seedOtherLiveMerchants, seedStaff } from './merchants';
 import type { Credential, SeedContext } from './merchants';
 import {
@@ -114,6 +115,7 @@ export async function seedDatabase(at: Date = new Date()): Promise<void> {
       seedDecisions(at);
       seedNotices(at);
       seedTeamRequests(at);
+      seedOnboardingHistory(ctx, at);
       setMeta('seeded_at', iso(at));
     });
   } finally {

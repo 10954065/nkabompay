@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Navigate, useNavigate } from 'react-router';
 import { all } from '../db/core';
@@ -9,8 +9,8 @@ import { useQuery } from '../hooks/useDb';
 import { useSession } from '../hooks/useSession';
 import { dayMonthTime } from '../lib/dates';
 import { cedis } from '../lib/money';
-import { APPLICATION_STEPS, CHANNEL_NAMES, fastTrackApproval, getApplication, submitApplication } from '../services/onboarding';
-import type { Application } from '../services/onboarding';
+import { APPLICATION_STEPS, CHANNEL_NAMES, DOCUMENT_LABEL, fastTrackApproval, getApplication, replaceReturnedDocument, submitApplication } from '../services/onboarding';
+import type { Application, DocumentKind } from '../services/onboarding';
 import { BusinessStep, ChannelsStep, OutletsStep, OwnersStep, SettlementStep, StepActions } from './OnboardingSteps';
 import type { StepProps } from './OnboardingSteps';
 
@@ -114,7 +114,58 @@ const STATUS_STEPS = [
   [9, 'Training call and test payment'],
 ] as const;
 
-function ApplicationStatus({ app }: { app: Application }) {
+/** Documents NkabomPay returned (or never received), each with an upload button. */
+function ReturnedDocuments({ app, by }: { app: Application; by: { userId: number; name: string } }) {
+  const toast = useToast();
+  const inputs = useRef<Partial<Record<DocumentKind, HTMLInputElement | null>>>({});
+  const needed = (Object.keys(DOCUMENT_LABEL) as DocumentKind[]).filter((k) => {
+    const doc = app.documents.get(k);
+    return !doc || doc.status === 'rejected';
+  });
+  if (needed.length === 0) return null;
+  const pick = (kind: DocumentKind, file: File | undefined): void => {
+    if (!file) return;
+    try {
+      const { backWithUs } = replaceReturnedDocument(app.merchant.id, kind, { name: file.name, size: file.size }, by);
+      toast.show(backWithUs ? 'Thank you. Your documents are back with our onboarding team.' : `${DOCUMENT_LABEL[kind]} uploaded.`);
+    } catch (e) {
+      toast.show(errorMessage(e), 'error');
+    }
+  };
+  return (
+    <section className="notice stack" style={{ alignItems: 'stretch', gap: 12 }} aria-labelledby="returned-title">
+      <h2 id="returned-title" className="card-title" style={{ color: 'inherit' }}>
+        Please upload {needed.length === 1 ? 'this document' : 'these documents'} again
+      </h2>
+      {needed.map((kind) => {
+        const note = app.documents.get(kind)?.review_note;
+        return (
+          <div key={kind} className="spread" style={{ gap: 12, flexWrap: 'wrap' }}>
+            <span className="stack" style={{ gap: 2 }}>
+              <b className="small">{DOCUMENT_LABEL[kind]}</b>
+              <span className="tiny">{note ?? 'We have not received this yet.'}</span>
+            </span>
+            <button type="button" className="btn btn-sm" onClick={() => inputs.current[kind]?.click()}>
+              Upload
+            </button>
+            <input
+              ref={(el) => {
+                inputs.current[kind] = el;
+              }}
+              type="file"
+              accept=".pdf,.jpg,.jpeg,.png,.heic"
+              hidden
+              aria-label={`Upload ${DOCUMENT_LABEL[kind]}`}
+              onChange={(e) => pick(kind, e.target.files?.[0])}
+            />
+          </div>
+        );
+      })}
+    </section>
+  );
+}
+
+function ApplicationStatus({ app, by }: { app: Application; by: { userId: number; name: string } }) {
   const navigate = useNavigate();
   const toast = useToast();
   const { setMode } = useSession();
@@ -143,11 +194,21 @@ function ApplicationStatus({ app }: { app: Application }) {
           <span className="small strong" style={{ color: 'var(--green)' }}>
             Application APP-{m.id}
           </span>
-          <h1 style={{ fontSize: 24, fontWeight: 600, letterSpacing: '-0.02em' }}>Your application is with us</h1>
+          <h1 style={{ fontSize: 24, fontWeight: 600, letterSpacing: '-0.02em' }}>
+            {m.status === 'closed' ? 'We could not approve your application' : m.onboarding_step === 2 ? 'We need some documents again' : 'Your application is with us'}
+          </h1>
           <p className="muted">
-            Waiting on: <b style={{ color: 'var(--ink)' }}>{m.waiting_on ?? 'NkabomPay'}</b>. We email and text you at every step. Most merchants are live within 5 working days.
+            {m.status === 'closed' ? (
+              <>The PSP partner could not approve your business. We emailed you the reason, and our Risk & Compliance team will call you about your options.</>
+            ) : (
+              <>
+                Waiting on: <b style={{ color: 'var(--ink)' }}>{m.waiting_on ?? 'NkabomPay'}</b>. We email and text you at every step. Most merchants are live within 5 working days.
+              </>
+            )}
           </p>
         </div>
+        {m.status === 'onboarding' && m.onboarding_step === 2 ? <ReturnedDocuments app={app} by={by} /> : null}
+        {m.status === 'closed' ? null : (
         <ol className="steps">
           {STATUS_STEPS.map(([step, label]) => {
             const done = m.onboarding_step > step;
@@ -163,6 +224,7 @@ function ApplicationStatus({ app }: { app: Application }) {
             );
           })}
         </ol>
+        )}
         <div className="stack" style={{ gap: 10 }}>
           <h2 className="card-title">Activity</h2>
           {events.map((e) => (
@@ -255,7 +317,7 @@ export function Onboarding() {
       <div className="row-wrap" style={{ padding: '28px 32px 64px', gap: 28, alignItems: 'flex-start', maxWidth: 1280, margin: '0 auto' }}>
         {submitted ? (
           <div style={{ flex: 1, minWidth: 0 }}>
-            <ApplicationStatus app={app} />
+            <ApplicationStatus app={app} by={{ userId: current.user.id, name: actor }} />
           </div>
         ) : (
           <>

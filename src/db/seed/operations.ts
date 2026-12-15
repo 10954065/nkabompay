@@ -330,13 +330,17 @@ export function linkCaseAuthors(): void {
 
 /** Leadership decisions waiting in the operations control room. */
 export function seedDecisions(at: Date): void {
-  const decisions: [string, string, string, string, string][] = [
-    ['Partner background checks are too slow', 'Process 1 · step 6', '/ops/onboarding', 'New merchants wait almost a week to go live; two have said they may sign with a competitor.', 'Ask the PSP partner for a 1-day service level in the agreement, or pre-check low-risk merchants ourselves.'],
-    ['Settlement differences take 3.4 days to clear', 'Process 3 · step 6', '/ops/settlement', 'Merchants are short-paid until it is solved, and it damages trust in our reports.', 'Daily call with the bank partner, or a rule that we pay small differences up front and recover them later.'],
-    ['No one owns the "staff access review" process', 'Other processes', '/ops', 'Former staff could keep dashboard access; this is a data-security risk.', 'Assign to Technology & Data Security, with People & Change notifying leavers on their last day.'],
+  const review = dayMonth(addDays(at, 3));
+  const finance = dayMonth(addDays(at, 5));
+  const decisions: [string, string, string, string, string, number | null, number | null, string][] = [
+    ['Partner background checks are too slow', 'Process 1 · step 6', '/ops/onboarding', 'New merchants wait almost a week to go live; two have said they may sign with a competitor.', 'Ask the PSP partner for a 1-day service level in the agreement, or pre-check low-risk merchants ourselves.', 1, 6, `Banking & Partner Relationships Manager, at the partner review on ${review}`],
+    ['Settlement differences take 3.4 days to clear', 'Process 3 · step 6', '/ops/settlement', 'Merchants are short-paid until it is solved, and it damages trust in our reports.', 'Daily call with the bank partner, or a rule that we pay small differences up front and recover them later.', 3, 6, `Finance & Controls with Risk & Compliance, by ${finance}`],
+    ['No one owns the "staff access review" process', 'Other processes', '/ops', 'Former staff could keep dashboard access; this is a data-security risk.', 'Assign to Technology & Data Security, with People & Change notifying leavers on their last day.', null, null, 'Managing Director, at the next leadership meeting'],
   ];
-  decisions.forEach(([issue, process, link, why, options], i) =>
-    run('INSERT INTO management_decisions (issue, process, link, why, options, created_at) VALUES (?, ?, ?, ?, ?, ?)', [issue, process, link, why, options, iso(addDays(at, -3 - i))]),
+  decisions.forEach(([issue, process, link, why, options, processNo, step, decider], i) =>
+    run('INSERT INTO management_decisions (issue, process, link, why, options, process_no, step, decider, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)', [
+      issue, process, link, why, options, processNo, step, decider, iso(addDays(at, -3 - i)),
+    ]),
   );
 }
 

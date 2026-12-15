@@ -1,5 +1,6 @@
 import { BrowserRouter, Route, Routes } from 'react-router';
 import { DemoInbox } from './components/DemoInbox';
+import { OpsLayout } from './components/OpsShell';
 import { MerchantLayout } from './components/Shell';
 import { ToastProvider } from './components/ui';
 import { SessionProvider } from './hooks/useSession';
@@ -22,7 +23,9 @@ import { Support } from './pages/Support';
 import { SignUp } from './pages/SignUp';
 import { TransactionDetail } from './pages/TransactionDetail';
 import { Transactions } from './pages/Transactions';
-import { OpsHome } from './pages/Upcoming';
+import { ControlRoom } from './pages/ops/ControlRoom';
+import { OnboardingProcess } from './pages/ops/OnboardingProcess';
+import { IncidentsProcess, PaymentsProcess, SettlementProcess, SupportProcess } from './pages/ops/ProcessPages';
 
 export function App() {
   return (
@@ -35,7 +38,15 @@ export function App() {
             <Route path="/signup" element={<SignUp />} />
             <Route path="/onboarding" element={<Onboarding />} />
             <Route path="/join/:token" element={<Join />} />
-            <Route path="/ops/*" element={<OpsHome />} />
+            <Route path="/ops" element={<OpsLayout />}>
+              <Route index element={<ControlRoom />} />
+              <Route path="onboarding" element={<OnboardingProcess />} />
+              <Route path="payments" element={<PaymentsProcess />} />
+              <Route path="settlement" element={<SettlementProcess />} />
+              <Route path="support" element={<SupportProcess />} />
+              <Route path="incidents" element={<IncidentsProcess />} />
+              <Route path="*" element={<NotFound />} />
+            </Route>
             <Route path="/pay/c/:code" element={<Checkout />} />
             <Route path="/pay/:slug" element={<Checkout />} />
             <Route element={<MerchantLayout />}>

@@ -65,7 +65,7 @@ export function seedStaff(ctx: SeedContext): void {
   });
 }
 
-interface OutletSpec {
+export interface OutletSpec {
   name: string;
   address: string;
   city: string;
@@ -75,7 +75,7 @@ interface OutletSpec {
   counters: [string, CounterRow['method']][];
 }
 
-interface MemberSpec {
+export interface MemberSpec {
   name: string;
   email: string;
   role: Role;
@@ -84,7 +84,7 @@ interface MemberSpec {
   lastActiveHoursAgo: number;
 }
 
-interface MerchantSpec {
+export interface MerchantSpec {
   id: number;
   legal: string;
   trading: string;
@@ -132,7 +132,7 @@ function insertDocuments(ctx: SeedContext, merchantId: number, kinds: readonly (
   );
 }
 
-function insertLiveMerchant(ctx: SeedContext, spec: MerchantSpec): SeededMerchant {
+export function insertLiveMerchant(ctx: SeedContext, spec: MerchantSpec): SeededMerchant {
   const liveSince = addDays(ctx.at, -spec.liveDaysAgo);
   const created = addDays(liveSince, -6);
   run(

@@ -225,6 +225,20 @@ CREATE TABLE onboarding_events (
   created_at  TEXT NOT NULL
 );
 
+-- When each onboarding step started and finished for each business, so the
+-- operations console can show how long every step really takes.
+CREATE TABLE onboarding_timings (
+  id          INTEGER PRIMARY KEY,
+  merchant_id INTEGER NOT NULL REFERENCES merchants (id) ON DELETE CASCADE,
+  step        INTEGER NOT NULL CHECK (step BETWEEN 1 AND 11),
+  started_at  TEXT NOT NULL,
+  finished_at TEXT,
+  handled_by  TEXT
+);
+
+CREATE INDEX idx_onboarding_timings ON onboarding_timings (step, finished_at);
+CREATE INDEX idx_onboarding_timings_merchant ON onboarding_timings (merchant_id, step);
+
 -- ---------------------------------------------------------------------------
 -- Outlets, counters and customers
 -- ---------------------------------------------------------------------------
@@ -616,9 +630,14 @@ CREATE TABLE management_decisions (
   id          INTEGER PRIMARY KEY,
   issue       TEXT NOT NULL,
   process     TEXT NOT NULL,
+  -- The core process (1 to 5) and step it holds up, when it belongs to one.
+  process_no  INTEGER CHECK (process_no IS NULL OR process_no BETWEEN 1 AND 5),
+  step        INTEGER,
   link        TEXT NOT NULL,
   why         TEXT NOT NULL,
   options     TEXT NOT NULL,
+  -- Who decides, and by when, in plain words.
+  decider     TEXT NOT NULL DEFAULT '',
   status      TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'decided')),
   decision    TEXT,
   decided_by  TEXT,

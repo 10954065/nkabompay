@@ -4,6 +4,7 @@ import { iso } from '../lib/dates';
 import { confirmAccountChanges } from './accountChange';
 import { simulateIntegrationPolling } from './apiRequests';
 import { expireLinks } from './links';
+import { trackFirstMoney } from './opsOnboarding';
 import { expireStalePayments } from './payments';
 import { processPartnerRefunds } from './refunds';
 import { runDueSchedules } from './reportSchedules';
@@ -75,6 +76,7 @@ export function runJobs(at: Date = new Date()): void {
     ['reports', () => runDueSchedules(at)],
     ['webhooks', () => retryWebhooks(at)],
     ['api', () => simulateIntegrationPolling(at)],
+    ['first-money', () => trackFirstMoney(at)],
   ];
   for (const [name, job] of jobs) {
     try {
