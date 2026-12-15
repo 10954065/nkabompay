@@ -111,7 +111,30 @@ CREATE TABLE memberships (
   approved_by  INTEGER REFERENCES users (id),
   created_at   TEXT NOT NULL,
   last_active_at TEXT,
+  -- Set when an approved invitation is emailed; cleared when the person joins.
+  invite_token      TEXT UNIQUE,
+  invite_expires_at TEXT,
   UNIQUE (merchant_id, email)
+);
+
+-- Business-wide security settings (Settings, Security). A missing row means the defaults.
+CREATE TABLE merchant_settings (
+  merchant_id             INTEGER PRIMARY KEY REFERENCES merchants (id) ON DELETE CASCADE,
+  session_timeout_minutes INTEGER NOT NULL DEFAULT 30 CHECK (session_timeout_minutes IN (15, 30, 60, 240)),
+  sign_in_alerts          TEXT NOT NULL DEFAULT 'email_sms' CHECK (sign_in_alerts IN ('email_sms', 'email', 'off')),
+  updated_by              TEXT,
+  updated_at              TEXT
+);
+
+-- The emails and texts each person chooses to get (Settings, Notifications).
+-- A missing row means the default for their role.
+CREATE TABLE notification_preferences (
+  user_id     INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+  merchant_id INTEGER NOT NULL REFERENCES merchants (id) ON DELETE CASCADE,
+  event       TEXT NOT NULL CHECK (event IN ('settlements', 'refunds', 'disputes', 'cases')),
+  email       INTEGER NOT NULL CHECK (email IN (0, 1)),
+  sms         INTEGER NOT NULL CHECK (sms IN (0, 1)),
+  PRIMARY KEY (user_id, merchant_id, event)
 );
 
 CREATE TABLE sessions (

@@ -6,6 +6,7 @@ import { SessionProvider } from './hooks/useSession';
 import { Checkout } from './pages/Checkout';
 import { Customers } from './pages/Customers';
 import { NotFound } from './pages/NotFound';
+import { Join } from './pages/Join';
 import { Onboarding } from './pages/Onboarding';
 import { Outlets } from './pages/Outlets';
 import { Overview } from './pages/Overview';
@@ -13,6 +14,7 @@ import { Payments } from './pages/Payments';
 import { SignIn } from './pages/SignIn';
 import { SignOut } from './pages/SignOut';
 import { Reports } from './pages/Reports';
+import { Settings } from './pages/Settings';
 import { Settlements } from './pages/Settlements';
 import { Support } from './pages/Support';
 import { SignUp } from './pages/SignUp';
@@ -30,6 +32,7 @@ export function App() {
             <Route path="/signout" element={<SignOut />} />
             <Route path="/signup" element={<SignUp />} />
             <Route path="/onboarding" element={<Onboarding />} />
+            <Route path="/join/:token" element={<Join />} />
             <Route path="/ops/*" element={<OpsHome />} />
             <Route path="/pay/c/:code" element={<Checkout />} />
             <Route path="/pay/:slug" element={<Checkout />} />
@@ -44,7 +47,7 @@ export function App() {
               <Route path="outlets" element={<Outlets />} />
               <Route path="support" element={<Support />} />
               <Route path="developers" element={<Upcoming title="Developers" icon="code" summary="API keys, webhooks, request logs and test payments." />} />
-              <Route path="settings" element={<Upcoming title="Settings" icon="settings" summary="Business profile, team members and roles, and settlement account." />} />
+              <Route path="settings" element={<Settings />} />
             </Route>
             <Route path="*" element={<NotFound />} />
           </Routes>

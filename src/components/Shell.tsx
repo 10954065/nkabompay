@@ -1,14 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent, ReactNode, RefObject } from 'react';
-import { NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router';
+import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router';
 import { all } from '../db/core';
 import type { NotificationRow } from '../db/types';
 import { downloadDatabase, resetDemoData } from '../db/browser';
 import { ago } from '../lib/dates';
 import { markNotificationsRead } from '../services/notify';
 import { merchantsForUser } from '../services/auth';
+import { securitySettings } from '../services/settings';
 import { openCaseCount } from '../services/support';
 import { useQuery } from '../hooks/useDb';
+import { useIdleSignOut } from '../hooks/useIdleSignOut';
 import { useMerchant, useSession } from '../hooks/useSession';
 import { Icon, Logo } from './Icon';
 import type { IconName } from './Icon';
@@ -24,7 +26,8 @@ const ROLE_LABEL: Record<string, string> = {
 
 type NavItem = { to: string; label: string; icon: IconName; count?: number };
 
-function useOutsideClose(open: boolean, close: () => void): RefObject<HTMLDivElement | null> {
+/** Closes a popover on an outside click or Escape. */
+export function useOutsideClose(open: boolean, close: () => void): RefObject<HTMLDivElement | null> {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!open) return undefined;
@@ -300,6 +303,29 @@ export function Topbar({ title, subtitle }: TopbarProps) {
   );
 }
 
+/** Someone whose access to every business has ended, for example after being removed from a team. */
+function NoBusiness({ name }: { name: string }) {
+  return (
+    <div className="auth" style={{ alignItems: 'center', justifyContent: 'center', background: 'var(--ground)' }}>
+      <section className="card card-pad stack" style={{ gap: 12, maxWidth: 460, margin: 24 }}>
+        <h1 style={{ fontSize: 22, fontWeight: 600 }}>No business to show, {name}</h1>
+        <p className="muted">Your login works, but you are not a member of any business on NkabomPay at the moment. Ask the business owner to invite you again.</p>
+        <Link to="/signout" className="btn" style={{ alignSelf: 'flex-start' }}>
+          Sign out
+        </Link>
+      </section>
+    </div>
+  );
+}
+
+/** Signs the person out after the business's idle timeout. */
+function IdleSignOut({ merchantId }: { merchantId: number }) {
+  const { end } = useSession();
+  const minutes = useQuery(() => securitySettings(merchantId).session_timeout_minutes, [merchantId]);
+  useIdleSignOut(minutes, end);
+  return null;
+}
+
 /** The signed-in merchant dashboard frame. Sends people to the right place first. */
 export function MerchantLayout() {
   const { current } = useSession();
@@ -307,10 +333,11 @@ export function MerchantLayout() {
   const [menuOpen, setMenuOpen] = useState(false);
   if (!current) return <Navigate to="/signin" replace state={{ from: location.pathname + location.search }} />;
   if (current.user.kind === 'staff') return <Navigate to="/ops" replace />;
-  if (!current.merchant) return <Navigate to="/signin" replace />;
+  if (!current.merchant) return <NoBusiness name={current.user.first_name} />;
   if (current.merchant.status === 'onboarding' && !current.merchant.submitted_at) return <Navigate to="/onboarding" replace />;
   return (
     <div className="shell">
+      <IdleSignOut merchantId={current.merchant.id} />
       <div className={`scrim${menuOpen ? ' open' : ''}`} onClick={() => setMenuOpen(false)} />
       <Sidebar open={menuOpen} onNavigate={() => setMenuOpen(false)} />
       <div className="main-col">

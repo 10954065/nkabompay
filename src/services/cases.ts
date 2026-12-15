@@ -2,6 +2,7 @@ import { get, run, scalar, transaction } from '../db/core';
 import type { CaseTopic } from '../db/types';
 import { now } from '../lib/clock';
 import { HOUR } from '../lib/dates';
+import { alertTeam } from './alerts';
 import { audit, notify } from './notify';
 
 /** Support cases (Process 4). Each topic goes to the party that can actually fix it. */
@@ -108,6 +109,13 @@ export function openCase(input: NewCase, at: Date = now()): string {
       created,
     ]);
     notify(input.merchantId, 'info', `Case ${reference} opened`, { body: `${route.owner} will answer within ${route.sla}.`, link: `/support?case=${reference}`, at: created });
+    alertTeam(input.merchantId, 'cases', {
+      subject: `Case ${reference} opened`,
+      body: `${input.raisedBy} opened case ${reference}: ${input.subject.trim()}. ${route.owner} will answer within ${route.sla}. Follow it under Support & disputes.`,
+      at: created,
+      // People who see every case, and whoever opened this one.
+      include: (p) => p.role === 'owner' || p.role === 'finance' || p.role === 'accountant' || p.user_id === input.raisedByUser,
+    });
     notify(input.merchantId, 'warning', `New case ${reference}`, { body: input.subject.trim(), link: '/ops/support', audience: 'staff', at: created });
     audit(input.raisedBy, 'Support case opened', { merchantId: input.merchantId, detail: `${reference} · ${input.subject.trim()}`, at: created });
     return reference;

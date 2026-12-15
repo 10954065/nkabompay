@@ -11,7 +11,7 @@ import { seedDeveloperData } from './developers';
 import { seedAsantewaa, seedOnboardingQueue, seedOtherLiveMerchants, seedStaff } from './merchants';
 import type { Credential, SeedContext } from './merchants';
 import {
-  DESIGN_MOMENT_MINUTES, DESIGN_MOMENT_VOLUME, linkCaseAuthors, seedDecisions, seedDesignMoments, seedIncidents, seedNotices, seedRefundsAndDispute, seedSettlementDifferences, seedSupportCases,
+  DESIGN_MOMENT_MINUTES, DESIGN_MOMENT_VOLUME, linkCaseAuthors, seedDecisions, seedDesignMoments, seedIncidents, seedNotices, seedRefundsAndDispute, seedSettlementDifferences, seedSupportCases, seedTeamRequests,
 } from './operations';
 import { seedReferenceData } from './reference';
 import { DEMO_ACCOUNTS } from './accounts';
@@ -113,6 +113,7 @@ export async function seedDatabase(at: Date = new Date()): Promise<void> {
       writer.close();
       seedDecisions(at);
       seedNotices(at);
+      seedTeamRequests(at);
       setMeta('seeded_at', iso(at));
     });
   } finally {

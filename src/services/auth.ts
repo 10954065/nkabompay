@@ -2,7 +2,7 @@ import { all, get, run, transaction } from '../db/core';
 import type { MembershipRow, MerchantRow, Mode, SessionRow, UserRow } from '../db/types';
 import { now } from '../lib/clock';
 import { apiKey, hashPassword, newSalt, randomDigits, randomHex, safeEqual, verifyPassword } from '../lib/crypto';
-import { HOUR, MINUTE } from '../lib/dates';
+import { HOUR, MINUTE, dayMonth, time24 } from '../lib/dates';
 import { audit, sendMessage } from './notify';
 import { isValidGhanaMobile, normalisePhone } from './payments';
 
@@ -84,6 +84,21 @@ function checkCode(userId: number, purpose: 'verify_email' | 'sign_in', code: st
   run('UPDATE verification_codes SET used_at = ? WHERE id = ?', [now().toISOString(), row.id]);
 }
 
+/** Tells the person about the sign-in, as the business chose in Settings, Security. */
+function signInAlert(user: UserRow, merchantId: number, at: Date): void {
+  const choice = get<{ sign_in_alerts: string }>('SELECT sign_in_alerts FROM merchant_settings WHERE merchant_id = ?', [merchantId])?.sign_in_alerts ?? 'email_sms';
+  if (choice === 'off') return;
+  const when = `${time24(at)} on ${dayMonth(at)}`;
+  sendMessage('email', user.email, `You signed in to NkabomPay at ${when}. If this was not you, change your password in Settings, Security and call the merchant line.`, {
+    subject: 'New sign-in to your NkabomPay account',
+    merchantId,
+    at: at.toISOString(),
+  });
+  if (choice === 'email_sms' && user.phone) {
+    sendMessage('sms', normalisePhone(user.phone), `NkabomPay: new sign-in at ${when}. Not you? Change your password now.`, { merchantId, at: at.toISOString() });
+  }
+}
+
 function createSession(user: UserRow, keepSignedIn: boolean): SessionRow {
   const at = now();
   const membership = get<{ merchant_id: number }>(
@@ -104,6 +119,7 @@ function createSession(user: UserRow, keepSignedIn: boolean): SessionRow {
   run('UPDATE users SET last_active_at = ? WHERE id = ?', [at.toISOString(), user.id]);
   run('UPDATE memberships SET last_active_at = ? WHERE user_id = ?', [at.toISOString(), user.id]);
   audit(`${user.first_name} ${user.last_name}`, 'Signed in', { merchantId: membership?.merchant_id ?? null });
+  if (membership) signInAlert(user, membership.merchant_id, at);
   return get<SessionRow>('SELECT * FROM sessions WHERE token = ?', [token]) as SessionRow;
 }
 

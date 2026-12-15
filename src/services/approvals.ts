@@ -61,12 +61,19 @@ export function ownerNames(merchantId: number): string[] {
 }
 
 /** Why this person may not decide the request, or null when they may. */
-export function decisionBlocker(request: Pick<ApprovalRow, 'merchant_id' | 'requested_by' | 'status'>, approver: Approver): string | null {
+export function decisionBlocker(
+  request: Pick<ApprovalRow, 'merchant_id' | 'requested_by' | 'status'>,
+  approver: Approver,
+  decision: 'approve' | 'decline' = 'approve',
+): string | null {
   if (request.status !== 'pending') return 'This request has already been decided.';
   if (!approver.membership || approver.membership.merchant_id !== request.merchant_id || approver.membership.role !== 'owner') {
     return 'Only an owner of the business can approve this.';
   }
   if (approver.userId === request.requested_by) return 'A second owner must approve a change you asked for.';
+  if (decision === 'decline') return null;
+  const asker = get("SELECT 1 FROM memberships WHERE merchant_id = ? AND user_id = ? AND role = 'owner' AND status = 'active'", [request.merchant_id, request.requested_by]);
+  if (!asker) return 'The person who asked is no longer an owner, so this cannot be approved. Decline it instead.';
   return null;
 }
 

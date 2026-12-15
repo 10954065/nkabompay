@@ -2,6 +2,8 @@ import { all, get, run } from '../core';
 import type { ChannelCode, SettlementRow, TransactionRow, TxnSource, TxnStatus } from '../types';
 import { DAY, HOUR, MINUTE, addDays, dayMonth, iso, startOfDay } from '../../lib/dates';
 import type { Random } from '../../lib/random';
+import { randomString } from '../../lib/crypto';
+import { audit } from '../../services/notify';
 import { FAILURE_REASONS } from '../../services/payments';
 import type { IncidentWindow, TxnWriter } from './activity';
 import type { SeededMerchant } from './merchants';
@@ -386,4 +388,39 @@ export function seedNotices(at: Date): void {
       t.payer_contact, `You paid GH₵ ${(t.amount / 100).toFixed(2)} to Asantewaa Kitchen. Ref ${t.reference}. Keep this message as your receipt.`, t.created_at, t.created_at,
     ]),
   );
+}
+
+/**
+ * Settings, Team & roles: a role change waiting for a second owner, and an
+ * approved invitation Yaw Asante, the Kumasi manager, has not accepted yet.
+ */
+export function seedTeamRequests(at: Date): void {
+  const user = (email: string): number | undefined => get<{ id: number }>('SELECT id FROM users WHERE email = ?', [email])?.id;
+  const akosua = user('akosua@asantewaakitchen.com.gh');
+  const kwabena = user('kwabena@asantewaakitchen.com.gh');
+  const kojo = get<{ id: number }>("SELECT id FROM memberships WHERE merchant_id = 10482 AND email = 'kojo@asantewaakitchen.com.gh'");
+  const kumasi = get<{ id: number }>("SELECT id FROM outlets WHERE merchant_id = 10482 AND name = 'Kumasi · Adum'");
+  if (!akosua || !kwabena || !kojo || !kumasi) return;
+  const asked = addDays(at, -12);
+  const summary = 'Change role: Kojo Badu to Finance';
+  run(
+    `INSERT INTO approval_requests (merchant_id, kind, summary, subject_id, payload, requested_by, requested_by_name, created_at)
+     VALUES (10482, 'change_role', ?, ?, '{"role":"finance","outlet_id":null}', ?, 'Kwabena Mensah', ?)`,
+    [summary, kojo.id, kwabena, iso(asked)],
+  );
+  audit('Kwabena Mensah', `Asked for approval: ${summary}`, { merchantId: 10482, at: iso(asked) });
+  const invited = addDays(at, -2);
+  const invite = 'Invite Yaw Asante as Outlet manager (Kumasi · Adum)';
+  const memberId = run(
+    `INSERT INTO memberships (merchant_id, display_name, email, role, outlet_id, status, invited_by, approved_by, created_at, invite_token, invite_expires_at)
+     VALUES (10482, 'Yaw Asante', 'yaw@asantewaakitchen.com.gh', 'outlet_manager', ?, 'invited', ?, ?, ?, ?, ?)`,
+    [kumasi.id, akosua, kwabena, iso(invited), randomString(24, 'abcdefghjkmnpqrstuvwxyz23456789'), iso(addDays(invited, 7))],
+  ).lastId;
+  run(
+    `INSERT INTO approval_requests (merchant_id, kind, summary, subject_id, payload, status, requested_by, requested_by_name, decided_by, decided_by_name, created_at, decided_at)
+     VALUES (10482, 'invite_member', ?, ?, ?, 'approved', ?, 'Akosua Mensah', ?, 'Kwabena Mensah', ?, ?)`,
+    [invite, memberId, JSON.stringify({ role: 'outlet_manager', outlet_id: kumasi.id }), akosua, kwabena, iso(invited), iso(new Date(invited.getTime() + 40 * MINUTE))],
+  );
+  audit('Akosua Mensah', `Asked for approval: ${invite}`, { merchantId: 10482, at: iso(invited) });
+  audit('Kwabena Mensah', `Approved: ${invite}`, { merchantId: 10482, at: iso(new Date(invited.getTime() + 40 * MINUTE)) });
 }

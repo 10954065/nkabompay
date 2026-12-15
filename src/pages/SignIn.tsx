@@ -7,6 +7,7 @@ import { Field, Modal, Spinner, errorMessage, useToast } from '../components/ui'
 import { get } from '../db/core';
 import { DEMO_ACCOUNTS } from '../db/seed/accounts';
 import { DEMO_PASSWORD, completeSignIn, resendCode, startSignIn, verifyEmail } from '../services/auth';
+import { SIGNED_OUT_KEY } from '../hooks/useIdleSignOut';
 import { useSession } from '../hooks/useSession';
 
 type Step = { kind: 'password' } | { kind: 'code' | 'verify_email'; userId: number; sentTo: string };
@@ -30,12 +31,23 @@ function useCountdown(seconds: number, key: unknown): number {
   return left;
 }
 
+/** Why the person is here: signed out after being idle, or just joined a team. Read once. */
+function arrivalNotice(state: { joined?: string } | null): string | null {
+  if (state?.joined) return `You have joined ${state.joined}. Sign in with your new password to continue.`;
+  const idle = sessionStorage.getItem(SIGNED_OUT_KEY);
+  if (!idle) return null;
+  sessionStorage.removeItem(SIGNED_OUT_KEY);
+  return `You were signed out after ${Number(idle) >= 60 ? `${Number(idle) / 60} ${Number(idle) === 60 ? 'hour' : 'hours'}` : `${idle} minutes`} without activity, to keep your business safe.`;
+}
+
 export function SignIn() {
   const { current, begin } = useSession();
   const navigate = useNavigate();
   const location = useLocation();
   const toast = useToast();
-  const [email, setEmail] = useState('');
+  const arrival = location.state as { from?: string; email?: string; joined?: string } | null;
+  const [notice] = useState(() => arrivalNotice(arrival));
+  const [email, setEmail] = useState(arrival?.email ?? '');
   const [password, setPassword] = useState('');
   const [keep, setKeep] = useState(true);
   const [code, setCode] = useState('');
@@ -155,6 +167,10 @@ export function SignIn() {
         {error ? (
           <div className="notice notice-bad" role="alert">
             {error}
+          </div>
+        ) : notice ? (
+          <div className="notice notice-info" role="status">
+            {notice}
           </div>
         ) : null}
         <Field label="Email address">

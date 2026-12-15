@@ -4,6 +4,7 @@ import { now } from '../lib/clock';
 import { randomDigits } from '../lib/crypto';
 import { DAY, MINUTE } from '../lib/dates';
 import { cedis } from '../lib/money';
+import { alertTeam } from './alerts';
 import { audit, notify, sendMessage } from './notify';
 import { access } from './permissions';
 import { dispatchWebhook } from './webhooks';
@@ -120,6 +121,13 @@ export function requestRefund(req: RefundRequest, at: Date = now()): RefundRow {
         link: `/transactions/${txn.reference}`,
         at: createdAt,
       });
+      alertTeam(req.merchantId, 'refunds', {
+        subject: 'A refund needs your approval',
+        body: `${req.actor.name} asked to refund ${cedis(req.amount)} to ${txn.payer_name} for payment ${txn.reference}. Open the payment in NkabomPay to approve or decline it.`,
+        sms: `${req.actor.name} asked to refund ${cedis(req.amount)}. Approve or decline it in NkabomPay.`,
+        at: createdAt,
+        include: (p) => p.role === 'owner' && p.user_id !== req.actor.userId,
+      });
     }
     return getRefund(id);
   });
@@ -194,6 +202,13 @@ export function processPartnerRefunds(at: Date = now()): number {
         link: `/transactions/${txn.reference}`,
         at: doneAt,
       });
+      if (txn.mode === 'live') {
+        alertTeam(refund.merchant_id, 'refunds', {
+          subject: `Refund ${refund.reference} processed`,
+          body: `The PSP partner sent ${cedis(refund.amount)} back to ${txn.payer_name}. It comes off your next settlement.`,
+          at: doneAt,
+        });
+      }
       dispatchWebhook(refund.merchant_id, txn.mode, 'refund.processed', refund.reference, doneAt);
     }
   });

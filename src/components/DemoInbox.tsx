@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useNavigate } from 'react-router';
 import { all, getMeta, scalar } from '../db/core';
 import type { MessageRow } from '../db/types';
 import { ago } from '../lib/dates';
@@ -10,6 +11,8 @@ import { Icon } from './Icon';
 import { useToast } from './ui';
 
 const CODE_PATTERN = /\b(\d{6})\b/;
+/** Invitation emails carry a link into the app; the inbox opens it in place. */
+const JOIN_PATTERN = /\/join\/([a-z0-9]{24})\b/;
 const CHANNEL_LABEL: Record<MessageRow['channel'], string> = { email: 'Email', sms: 'SMS', whatsapp: 'WhatsApp' };
 
 /** Phone numbers are shown masked, the way the rest of the app shows them: "024 ••• 4417". */
@@ -24,6 +27,7 @@ function shownRecipient(m: Pick<MessageRow, 'channel' | 'recipient'>): string {
 export function DemoInbox() {
   const [open, setOpen] = useState(false);
   const toast = useToast();
+  const navigate = useNavigate();
   const seededAt = useQuery(() => getMeta('seeded_at') ?? '');
   const messages = useQuery(() => all<MessageRow>('SELECT * FROM messages ORDER BY created_at DESC, id DESC LIMIT 30'), []);
   const unread = useQuery(() => scalar<number>('SELECT COUNT(*) FROM messages WHERE read_at IS NULL AND created_at > ?', [seededAt], 0), [seededAt]);
@@ -69,6 +73,7 @@ export function DemoInbox() {
             {messages.length === 0 ? <p className="small muted" style={{ padding: 20 }}>No messages yet.</p> : null}
             {messages.map((m) => {
               const code = CODE_PATTERN.exec(m.body)?.[1];
+              const invite = JOIN_PATTERN.exec(m.body)?.[1];
               const fresh = m.created_at > seededAt && !m.read_at;
               return (
                 <article key={m.id} className={`message${fresh ? ' unread' : ''}`}>
@@ -86,6 +91,19 @@ export function DemoInbox() {
                   {code ? (
                     <button type="button" className="btn btn-sm" style={{ alignSelf: 'flex-start' }} onClick={() => applyCode(code)}>
                       Use code {code}
+                    </button>
+                  ) : null}
+                  {invite ? (
+                    <button
+                      type="button"
+                      className="btn btn-sm"
+                      style={{ alignSelf: 'flex-start' }}
+                      onClick={() => {
+                        setOpen(false);
+                        navigate(`/join/${invite}`);
+                      }}
+                    >
+                      Open invitation
                     </button>
                   ) : null}
                 </article>

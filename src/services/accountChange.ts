@@ -2,6 +2,7 @@ import { all, get, run, transaction } from '../db/core';
 import type { ApprovalRow, MembershipRow, SettlementAccountRow } from '../db/types';
 import { now } from '../lib/clock';
 import { MINUTE } from '../lib/dates';
+import { alertTeam } from './alerts';
 import { ApprovalError, createApproval } from './approvals';
 import type { Requester } from './approvals';
 import { audit, notify, sendMessage } from './notify';
@@ -149,6 +150,12 @@ export function confirmAccountChanges(at: Date = now()): number {
       notify(account.merchant_id, 'success', 'New settlement account confirmed', {
         body: `The bank partner confirmed ${maskedAccount(account)}. Payouts go there from now on.`,
         link: '/settlements',
+        at: confirmed,
+      });
+      alertTeam(account.merchant_id, 'settlements', {
+        subject: 'New settlement account confirmed',
+        body: `The bank partner confirmed ${maskedAccount(account)}. Your payouts go there from now on.`,
+        sms: `New settlement account ${maskedAccount(account)} confirmed. Payouts go there from now on.`,
         at: confirmed,
       });
       audit('Settlement bank partner', 'Confirmed new settlement account', { merchantId: account.merchant_id, detail: maskedAccount(account), at: confirmed });

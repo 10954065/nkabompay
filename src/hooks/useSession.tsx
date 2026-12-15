@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useMemo, useSyncExternalStore }
 import type { ReactNode } from 'react';
 import type { Mode, SessionRow } from '../db/types';
 import { loadSession, setSessionMode, signOut, switchMerchant } from '../services/auth';
+import { markActive } from './useIdleSignOut';
 import type { SessionContext } from '../services/auth';
 import { useQuery } from './useDb';
 
@@ -52,7 +53,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const token = useSyncExternalStore(subscribeToken, readToken, () => null);
   const current = useQuery(() => loadSession(token), [token]);
 
-  const begin = useCallback((session: SessionRow, keep: boolean) => writeToken(session.token, keep), []);
+  const begin = useCallback((session: SessionRow, keep: boolean) => {
+    markActive();
+    writeToken(session.token, keep);
+  }, []);
   const end = useCallback(() => {
     if (token) signOut(token);
     writeToken(null);

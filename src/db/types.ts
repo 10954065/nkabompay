@@ -82,6 +82,16 @@ export interface MembershipRow {
   approved_by: number | null;
   created_at: string;
   last_active_at: string | null;
+  invite_token: string | null;
+  invite_expires_at: string | null;
+}
+
+export interface MerchantSettingsRow {
+  merchant_id: number;
+  session_timeout_minutes: 15 | 30 | 60 | 240;
+  sign_in_alerts: 'email_sms' | 'email' | 'off';
+  updated_by: string | null;
+  updated_at: string | null;
 }
 
 export interface SessionRow {

@@ -4,6 +4,7 @@ import { now } from '../lib/clock';
 import { MINUTE, dayKey, fromDayKey, payoutDayFor } from '../lib/dates';
 import { cedis } from '../lib/money';
 import { REF_ALPHABET, randomString } from '../lib/crypto';
+import { alertTeam } from './alerts';
 import { notify } from './notify';
 import { dispatchWebhook } from './webhooks';
 
@@ -137,9 +138,16 @@ function payDueBatches(at: Date, sendNotices: boolean): void {
     ]);
     if (!sendNotices) continue;
     const account = get<{ account_number: string }>('SELECT account_number FROM settlement_accounts WHERE id = ?', [accountId]);
+    const last4 = account?.account_number.slice(-4) ?? '0000';
     notify(batch.merchant_id, 'success', `Settlement ${batch.reference} paid`, {
-      body: `${cedis(batch.net)} was paid to account ••••${account?.account_number.slice(-4) ?? '0000'} by the bank partner.`,
+      body: `${cedis(batch.net)} was paid to account ••••${last4} by the bank partner.`,
       link: '/settlements',
+      at: paidAt.toISOString(),
+    });
+    alertTeam(batch.merchant_id, 'settlements', {
+      subject: `Settlement ${batch.reference} paid`,
+      body: `The bank partner paid ${cedis(batch.net)} to your account ending ${last4} for settlement ${batch.reference}. Open Settlements in NkabomPay for the payments it covers.`,
+      sms: `${cedis(batch.net)} paid to account ending ${last4} (${batch.reference}).`,
       at: paidAt.toISOString(),
     });
     dispatchWebhook(batch.merchant_id, 'live', 'settlement.paid', batch.reference, paidAt.toISOString());

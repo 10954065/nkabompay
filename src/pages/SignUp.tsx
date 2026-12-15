@@ -3,8 +3,9 @@ import type { FormEvent } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router';
 import { AuthFrame, CodeInput } from '../components/AuthFrame';
 import { Icon } from '../components/Icon';
+import { PasswordChecklist } from '../components/PasswordChecklist';
 import { Field, Spinner, errorMessage, useToast } from '../components/ui';
-import { passwordRules, passwordStrength, resendCode, signUp, validateSignUp, verifyEmail } from '../services/auth';
+import { passwordStrength, resendCode, signUp, validateSignUp, verifyEmail } from '../services/auth';
 import type { SignUpInput } from '../services/auth';
 import { INDUSTRIES, REGIONS } from '../services/onboarding';
 import { useSession } from '../hooks/useSession';
@@ -119,7 +120,6 @@ export function SignUp() {
     if (errors[key]) setErrors((e) => ({ ...e, [key]: '' }));
   };
   const kind = KINDS[form.businessType];
-  const rules = passwordRules(form.password);
   const strength = passwordStrength(form.password);
 
   const submit = async (event: FormEvent): Promise<void> => {
@@ -292,14 +292,7 @@ export function SignUp() {
                   {form.password ? strength.label : 'Not set'}
                 </span>
               </div>
-              <ul className="rules">
-                {rules.map((r) => (
-                  <li key={r.label} className={r.met ? 'met' : ''}>
-                    <Icon name={r.met ? 'check' : 'info'} size={14} strokeWidth={2.2} />
-                    {r.label}
-                  </li>
-                ))}
-              </ul>
+              <PasswordChecklist password={form.password} />
             </div>
           )}
         </Field>

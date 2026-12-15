@@ -5,6 +5,7 @@ import { applyAccountApproval, dropAccountChange } from './accountChange';
 import { ApprovalError, approvalById, closeRequest, decisionBlocker } from './approvals';
 import type { Approver, Requester } from './approvals';
 import { audit, sendMessage } from './notify';
+import { applyRemoval, applyRoleChange, approveInvite, dropInvite, dropTeamChange } from './team';
 
 /** Applies a second owner's decision on a request, using the code for its kind. */
 
@@ -13,14 +14,15 @@ interface Handler {
   drop: (request: ApprovalRow) => void;
 }
 
-const HANDLERS: Partial<Record<ApprovalKind, Handler>> = {
+const HANDLERS: Record<ApprovalKind, Handler> = {
   settlement_account: { approve: applyAccountApproval, drop: dropAccountChange },
+  invite_member: { approve: approveInvite, drop: dropInvite },
+  change_role: { approve: applyRoleChange, drop: dropTeamChange },
+  remove_member: { approve: applyRemoval, drop: dropTeamChange },
 };
 
 function handlerFor(kind: ApprovalKind): Handler {
-  const handler = HANDLERS[kind];
-  if (!handler) throw new ApprovalError('This kind of request cannot be decided here yet.');
-  return handler;
+  return HANDLERS[kind];
 }
 
 const NOTE_MAX = 280;
@@ -35,7 +37,7 @@ export function decideApproval(id: number, merchantId: number, decision: 'approv
   return transaction(() => {
     const request = approvalById(id, merchantId);
     if (!request) throw new ApprovalError('That request was not found.');
-    const blocker = decisionBlocker(request, approver);
+    const blocker = decisionBlocker(request, approver, decision);
     if (blocker) throw new ApprovalError(blocker);
     const handler = handlerFor(request.kind);
     closeRequest(id, decision === 'approve' ? 'approved' : 'declined', approver, trimmed || null, at);
