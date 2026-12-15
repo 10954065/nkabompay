@@ -1,6 +1,6 @@
 import { all, get, run } from '../core';
 import type { ChannelCode, ReportFormat, ReportFrequency, TxnStatus } from '../types';
-import { randomString } from '../../lib/crypto';
+import { webhookSecret } from '../../lib/crypto';
 import { DAY, HOUR, MINUTE, addDays, dayKey, dayMonth, iso, startOfDay } from '../../lib/dates';
 import type { Random } from '../../lib/random';
 import { FAILURE_REASONS, TEST_INSTRUMENTS, maskContact, upsertCustomer } from '../../services/payments';
@@ -12,12 +12,7 @@ import { WEBHOOK_EVENTS } from '../../services/webhooks';
 import type { TxnWriter } from './activity';
 import type { SeededMerchant } from './merchants';
 
-const SECRET_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
 const ALL_EVENTS = WEBHOOK_EVENTS.map((e) => e.type).join(',');
-
-function signingSecret(mode: 'live' | 'test'): string {
-  return `whsec_${mode}_${randomString(16, SECRET_ALPHABET)}`;
-}
 
 /** Test-mode payments made by the developer with the published test numbers. */
 function seedTestPayments(rnd: Random, writer: TxnWriter, merchant: SeededMerchant, at: Date): string[] {
@@ -98,8 +93,8 @@ function insertDelivery(endpointId: number, event: string, reference: string, co
 function seedWebhooks(rnd: Random, merchantId: number, at: Date): void {
   const ids = ENDPOINTS.map((e) =>
     run(
-      'INSERT INTO webhook_endpoints (merchant_id, mode, url, label, events, signing_secret, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-      [merchantId, e.mode, e.url, e.label, e.events, signingSecret(e.mode), e.status, iso(new Date(at.getTime() - e.createdDaysAgo * DAY))],
+      'INSERT INTO webhook_endpoints (merchant_id, mode, url, label, events, signing_secret, status, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      [merchantId, e.mode, e.url, e.label, e.events, webhookSecret(e.mode), e.status, 'Kwesi Owusu', iso(new Date(at.getTime() - e.createdDaysAgo * DAY))],
     ).lastId,
   );
   const [staging, laptop, pos, ledger] = ids;

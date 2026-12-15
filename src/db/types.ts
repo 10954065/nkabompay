@@ -356,7 +356,7 @@ export interface MessageRow {
   read_at: string | null;
 }
 
-export type ApprovalKind = 'settlement_account' | 'invite_member' | 'change_role' | 'remove_member';
+export type ApprovalKind = 'settlement_account' | 'invite_member' | 'change_role' | 'remove_member' | 'roll_live_keys';
 
 export interface ApprovalRow {
   id: number;
@@ -408,4 +408,69 @@ export interface ReportExportRow {
   pages: number | null;
   created_by: string;
   created_at: string;
+}
+
+export interface ApiKeyRow {
+  id: number;
+  merchant_id: number;
+  mode: Mode;
+  public_key: string;
+  secret_key: string;
+  status: 'active' | 'rolled';
+  created_by: string;
+  created_at: string;
+  last_used_at: string | null;
+  rolled_at: string | null;
+}
+
+export type EndpointHealth = 'healthy' | 'failing' | 'retrying';
+
+export interface WebhookEndpointRow {
+  id: number;
+  merchant_id: number;
+  mode: Mode;
+  url: string;
+  label: string;
+  events: string;
+  signing_secret: string;
+  status: EndpointHealth;
+  paused_at: string | null;
+  paused_reason: string | null;
+  created_by: string;
+  created_at: string;
+}
+
+export interface WebhookDeliveryRow {
+  id: number;
+  endpoint_id: number;
+  event_type: string;
+  reference: string;
+  http_status: number;
+  attempt: number;
+  is_test: 0 | 1;
+  created_at: string;
+  attempted_at: string | null;
+  next_attempt_at: string | null;
+}
+
+export interface ApiRequestRow {
+  id: number;
+  merchant_id: number;
+  mode: Mode;
+  method: string;
+  path: string;
+  status_code: number;
+  duration_ms: number;
+  summary: string;
+  created_at: string;
+}
+
+export interface IntegrationProjectRow {
+  id: number;
+  merchant_id: number;
+  name: string;
+  partner: string;
+  status: string;
+  note: string | null;
+  updated_at: string;
 }

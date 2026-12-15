@@ -3,8 +3,10 @@ import { DemoInbox } from './components/DemoInbox';
 import { MerchantLayout } from './components/Shell';
 import { ToastProvider } from './components/ui';
 import { SessionProvider } from './hooks/useSession';
+import { ApiGuide } from './pages/ApiGuide';
 import { Checkout } from './pages/Checkout';
 import { Customers } from './pages/Customers';
+import { Developers } from './pages/Developers';
 import { NotFound } from './pages/NotFound';
 import { Join } from './pages/Join';
 import { Onboarding } from './pages/Onboarding';
@@ -20,7 +22,7 @@ import { Support } from './pages/Support';
 import { SignUp } from './pages/SignUp';
 import { TransactionDetail } from './pages/TransactionDetail';
 import { Transactions } from './pages/Transactions';
-import { OpsHome, Upcoming } from './pages/Upcoming';
+import { OpsHome } from './pages/Upcoming';
 
 export function App() {
   return (
@@ -46,7 +48,8 @@ export function App() {
               <Route path="reports" element={<Reports />} />
               <Route path="outlets" element={<Outlets />} />
               <Route path="support" element={<Support />} />
-              <Route path="developers" element={<Upcoming title="Developers" icon="code" summary="API keys, webhooks, request logs and test payments." />} />
+              <Route path="developers" element={<Developers />} />
+              <Route path="developers/guide" element={<ApiGuide />} />
               <Route path="settings" element={<Settings />} />
             </Route>
             <Route path="*" element={<NotFound />} />

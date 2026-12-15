@@ -7,6 +7,7 @@ import { alertTeam } from './alerts';
 import { CaseError, openCase, validateCase } from './cases';
 import { audit, notify } from './notify';
 import { access, allowed, outletScope } from './permissions';
+import { dispatchWebhook } from './webhooks';
 
 /** The merchant side of Support & disputes (Process 4): listing, replying, evidence and ratings. */
 
@@ -332,6 +333,7 @@ export function decideDisputes(at: Date = now()): number {
       run("UPDATE cases SET status = 'resolved', resolved_at = ?, updated_at = ?, root_cause = COALESCE(root_cause, 'Chargeback defended') WHERE id = ?", [when, when, d.case_id]);
       addMessage(d.case_id, 'partner', 'PSP partner', `We reviewed your evidence and decided in your favour. You keep the ${cedis(d.amount)} and nothing is deducted from your settlement.`, when);
       notify(d.merchant_id, 'success', `Dispute ${d.reference} decided in your favour`, { body: `You keep the ${cedis(d.amount)}.`, link: `/support?case=${d.reference}`, at: when });
+      dispatchWebhook(d.merchant_id, 'live', 'dispute.resolved', d.reference, when);
       alertTeam(d.merchant_id, 'disputes', {
         subject: `Dispute ${d.reference} decided in your favour`,
         body: `The PSP partner reviewed your evidence on case ${d.reference} and decided in your favour. You keep the ${cedis(d.amount)}.`,

@@ -65,7 +65,12 @@ export async function verifyPassword(password: string, salt: string, expectedHas
   return safeEqual(await hashPassword(password, salt), expectedHash);
 }
 
-/** API key in the form nkp_<kind>_<mode>_<merchant>_<random>, generated per database. */
-export function apiKey(kind: 'pk' | 'sk' | 'whsec', mode: 'live' | 'test', merchantId: number): string {
-  return `nkp_${kind}_${mode}_${merchantId}_${randomString(24)}`;
+/** API key in the form <kind>_<mode>_<merchant>_<random>, such as pk_test_10482_Hc81vQ2mLp0aZ7rTe5Ux. */
+export function apiKey(kind: 'pk' | 'sk', mode: 'live' | 'test', merchantId: number): string {
+  return `${kind}_${mode}_${merchantId}_${randomString(20)}`;
+}
+
+/** Webhook signing secret in the form whsec_<mode>_<random>. */
+export function webhookSecret(mode: 'live' | 'test'): string {
+  return `whsec_${mode}_${randomString(16)}`;
 }

@@ -1,14 +1,29 @@
 import { all, get, run } from '../db/core';
-import type { ApprovalKind, ApprovalRow, MembershipRow } from '../db/types';
+import type { ApprovalKind, ApprovalRow, MembershipRow, Role } from '../db/types';
 import { now } from '../lib/clock';
 
 /**
- * Two-owner approvals. A sensitive change (settlement account, team members)
- * is recorded as a request; a different owner of the same business approves or
- * declines it. The code that applies each kind lives in approvalDecisions.ts.
+ * Two-owner approvals. A sensitive change (settlement account, team members,
+ * rolling live API keys) is recorded as a request; a different owner of the
+ * same business approves or declines it. The code that applies each kind lives
+ * in approvalDecisions.ts.
  */
 
 export class ApprovalError extends Error {}
+
+/** Who may ask for each kind of change. A request stays valid only while its asker still has one of these roles. */
+export const ASKER_ROLES: Record<ApprovalKind, readonly Role[]> = {
+  settlement_account: ['owner'],
+  invite_member: ['owner'],
+  change_role: ['owner'],
+  remove_member: ['owner'],
+  roll_live_keys: ['owner', 'developer'],
+};
+
+/** Whether someone with this role (or no longer on the team) can keep a request of this kind open. */
+export function canAsk(kind: ApprovalKind, role: Role | null): boolean {
+  return role !== null && ASKER_ROLES[kind].includes(role);
+}
 
 export interface Requester {
   userId: number;
@@ -62,7 +77,7 @@ export function ownerNames(merchantId: number): string[] {
 
 /** Why this person may not decide the request, or null when they may. */
 export function decisionBlocker(
-  request: Pick<ApprovalRow, 'merchant_id' | 'requested_by' | 'status'>,
+  request: Pick<ApprovalRow, 'merchant_id' | 'requested_by' | 'status' | 'kind'>,
   approver: Approver,
   decision: 'approve' | 'decline' = 'approve',
 ): string | null {
@@ -72,8 +87,11 @@ export function decisionBlocker(
   }
   if (approver.userId === request.requested_by) return 'A second owner must approve a change you asked for.';
   if (decision === 'decline') return null;
-  const asker = get("SELECT 1 FROM memberships WHERE merchant_id = ? AND user_id = ? AND role = 'owner' AND status = 'active'", [request.merchant_id, request.requested_by]);
-  if (!asker) return 'The person who asked is no longer an owner, so this cannot be approved. Decline it instead.';
+  const asker = get<{ role: Role }>("SELECT role FROM memberships WHERE merchant_id = ? AND user_id = ? AND status = 'active'", [request.merchant_id, request.requested_by]);
+  if (!canAsk(request.kind, asker?.role ?? null)) {
+    const was = ASKER_ROLES[request.kind].length === 1 ? 'an owner' : 'allowed to ask for this';
+    return `The person who asked is no longer ${was}, so this cannot be approved. Decline it instead.`;
+  }
   return null;
 }
 

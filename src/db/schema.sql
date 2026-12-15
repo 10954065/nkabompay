@@ -495,9 +495,14 @@ CREATE TABLE api_keys (
   public_key   TEXT NOT NULL,
   secret_key   TEXT NOT NULL,
   status       TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'rolled')),
+  -- Who issued the key, by name; "NkabomPay" for keys issued at sign up or approval.
+  created_by   TEXT NOT NULL DEFAULT 'NkabomPay',
   created_at   TEXT NOT NULL,
-  last_used_at TEXT
+  last_used_at TEXT,
+  rolled_at    TEXT
 );
+
+CREATE INDEX idx_api_keys_merchant ON api_keys (merchant_id, mode, status);
 
 CREATE TABLE webhook_endpoints (
   id             INTEGER PRIMARY KEY,
@@ -507,7 +512,11 @@ CREATE TABLE webhook_endpoints (
   label          TEXT NOT NULL,
   events         TEXT NOT NULL,
   signing_secret TEXT NOT NULL,
-  status         TEXT NOT NULL DEFAULT 'healthy' CHECK (status IN ('healthy', 'failing', 'retrying', 'paused')),
+  -- How the server has been answering. A paused endpoint keeps its last answer.
+  status         TEXT NOT NULL DEFAULT 'healthy' CHECK (status IN ('healthy', 'failing', 'retrying')),
+  paused_at      TEXT,
+  paused_reason  TEXT,
+  created_by     TEXT NOT NULL DEFAULT 'NkabomPay',
   created_at     TEXT NOT NULL
 );
 
@@ -520,6 +529,8 @@ CREATE TABLE webhook_deliveries (
   attempt         INTEGER NOT NULL DEFAULT 1,
   is_test         INTEGER NOT NULL DEFAULT 0 CHECK (is_test IN (0, 1)),
   created_at      TEXT NOT NULL,
+  -- When the latest try was made; each try is signed with its own time.
+  attempted_at    TEXT,
   next_attempt_at TEXT
 );
 
@@ -536,6 +547,8 @@ CREATE TABLE api_requests (
   summary     TEXT NOT NULL DEFAULT '',
   created_at  TEXT NOT NULL
 );
+
+CREATE INDEX idx_api_requests_merchant ON api_requests (merchant_id, mode, created_at);
 
 CREATE TABLE integration_projects (
   id          INTEGER PRIMARY KEY,
@@ -617,9 +630,9 @@ CREATE TABLE management_decisions (
 CREATE TABLE approval_requests (
   id                INTEGER PRIMARY KEY,
   merchant_id       INTEGER NOT NULL REFERENCES merchants (id) ON DELETE CASCADE,
-  kind              TEXT NOT NULL CHECK (kind IN ('settlement_account', 'invite_member', 'change_role', 'remove_member')),
+  kind              TEXT NOT NULL CHECK (kind IN ('settlement_account', 'invite_member', 'change_role', 'remove_member', 'roll_live_keys')),
   summary           TEXT NOT NULL,
-  -- The settlement account or membership the request is about.
+  -- The settlement account, membership or API key the request is about.
   subject_id        INTEGER NOT NULL,
   -- JSON with the requested change, read by the code that applies it.
   payload           TEXT NOT NULL DEFAULT '{}',

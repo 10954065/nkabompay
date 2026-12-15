@@ -245,9 +245,15 @@ function Notifications() {
   );
 }
 
-type TopbarProps = { title: string; subtitle?: ReactNode; actions?: ReactNode };
+type TopbarProps = {
+  title: string;
+  subtitle?: ReactNode;
+  actions?: ReactNode;
+  /** Pages that explain test mode themselves (Developers) leave out the shared test banner. */
+  ownModeNotice?: boolean;
+};
 
-export function Topbar({ title, subtitle }: TopbarProps) {
+export function Topbar({ title, subtitle, ownModeNotice = false }: TopbarProps) {
   const { merchant, mode } = useMerchant();
   const { setMode } = useSession();
   const navigate = useNavigate();
@@ -294,7 +300,7 @@ export function Topbar({ title, subtitle }: TopbarProps) {
           </button>
         </div>
       </header>
-      {mode === 'test' ? (
+      {mode === 'test' && !ownModeNotice ? (
         <div className="test-strip" role="note">
           You are viewing test data. Nothing here moves real money. Use the test numbers on the Developers page to try payments.
         </div>

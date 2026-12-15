@@ -5,7 +5,7 @@ import schemaSql from './schema.sql?raw';
  * Bump this whenever schema.sql or the seed changes shape. A browser holding an
  * older copy of the database is reseeded on its next visit instead of breaking.
  */
-export const SCHEMA_VERSION = '2026-12-15.4';
+export const SCHEMA_VERSION = '2026-12-15.6';
 
 /**
  * A stored database older than this is replaced with a fresh one so the demo always looks current.

@@ -1,6 +1,8 @@
 import { all, run, transaction } from '../db/core';
-import { addMinutes, iso } from '../lib/dates';
+import type { EndpointHealth } from '../db/types';
+import { iso } from '../lib/dates';
 import { confirmAccountChanges } from './accountChange';
+import { simulateIntegrationPolling } from './apiRequests';
 import { expireLinks } from './links';
 import { expireStalePayments } from './payments';
 import { processPartnerRefunds } from './refunds';
@@ -8,7 +10,7 @@ import { runDueSchedules } from './reportSchedules';
 import { runSettlementCycle } from './settlements';
 import { simulateTraffic } from './simulator';
 import { decideDisputes } from './support';
-import { MAX_ATTEMPTS, RETRY_MINUTES, responseFor } from './webhooks';
+import { RECOVERY_CHANCE, isDelivered, nextAttemptAfter, pauseAfterFailures, responseFor } from './webhooks';
 
 /**
  * Background work the real platform would do on its servers. In the demo it
@@ -16,33 +18,45 @@ import { MAX_ATTEMPTS, RETRY_MINUTES, responseFor } from './webhooks';
  */
 
 const TICK_MS = 15_000;
-/** Chance that a busy (503) endpoint answers on its next retry, after which it is healthy again. */
-const RECOVERY_CHANCE = 0.6;
 
 interface DueDelivery {
   id: number;
   attempt: number;
   endpoint_id: number;
-  status: 'healthy' | 'failing' | 'retrying' | 'paused';
+  status: EndpointHealth;
 }
 
-/** Retries webhook deliveries whose next attempt is due, following the retry schedule. */
-export function retryWebhooks(at: Date): number {
+/**
+ * Retries webhook deliveries whose next attempt is due, following the retry
+ * schedule. When a delivery's last try fails, its endpoint is paused.
+ */
+export function retryWebhooks(at: Date, roll: () => number = Math.random): number {
   const due = all<DueDelivery>(
     `SELECT d.id, d.attempt, d.endpoint_id, e.status FROM webhook_deliveries d JOIN webhook_endpoints e ON e.id = d.endpoint_id
-     WHERE d.next_attempt_at IS NOT NULL AND d.next_attempt_at <= ? AND e.status <> 'paused'`,
+     WHERE d.next_attempt_at IS NOT NULL AND d.next_attempt_at <= ? AND e.paused_at IS NULL ORDER BY d.next_attempt_at`,
     [iso(at)],
   );
   if (due.length === 0) return 0;
+  const when = iso(at);
   transaction(() => {
+    const health = new Map<number, EndpointHealth>();
+    const paused = new Set<number>();
     for (const d of due) {
+      if (paused.has(d.endpoint_id)) continue;
+      const status = health.get(d.endpoint_id) ?? d.status;
       const attempt = d.attempt + 1;
-      const recovered = d.status === 'retrying' && Math.random() < RECOVERY_CHANCE;
-      const code = recovered ? 200 : responseFor(d.status);
-      const giveUp = attempt >= MAX_ATTEMPTS;
-      const next = code === 200 || giveUp ? null : addMinutes(at, RETRY_MINUTES[attempt - 1]).toISOString();
-      run('UPDATE webhook_deliveries SET http_status = ?, attempt = ?, next_attempt_at = ? WHERE id = ?', [code, attempt, next, d.id]);
-      if (recovered) run("UPDATE webhook_endpoints SET status = 'healthy' WHERE id = ?", [d.endpoint_id]);
+      const recovered = status === 'retrying' && roll() < RECOVERY_CHANCE;
+      const code = recovered ? 200 : responseFor(status);
+      const next = isDelivered(code) ? null : nextAttemptAfter(attempt, when);
+      run('UPDATE webhook_deliveries SET http_status = ?, attempt = ?, attempted_at = ?, next_attempt_at = ? WHERE id = ?', [code, attempt, when, next, d.id]);
+      if (recovered) {
+        health.set(d.endpoint_id, 'healthy');
+        run("UPDATE webhook_endpoints SET status = 'healthy' WHERE id = ?", [d.endpoint_id]);
+      }
+      if (!isDelivered(code) && next === null) {
+        paused.add(d.endpoint_id);
+        pauseAfterFailures(d.endpoint_id, when);
+      }
     }
   });
   return due.length;
@@ -60,6 +74,7 @@ export function runJobs(at: Date = new Date()): void {
     ['settlement', () => runSettlementCycle(at)],
     ['reports', () => runDueSchedules(at)],
     ['webhooks', () => retryWebhooks(at)],
+    ['api', () => simulateIntegrationPolling(at)],
   ];
   for (const [name, job] of jobs) {
     try {

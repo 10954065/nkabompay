@@ -174,9 +174,10 @@ function insertLiveMerchant(ctx: SeedContext, spec: MerchantSpec): SeededMerchan
     [spec.id, spec.bank[0], spec.bank[1], spec.legal.replace(/\.$/, ''), spec.bank[2], iso(addDays(created, 2)), iso(created)],
   ).lastId;
   insertDocuments(ctx, spec.id, ALL_DOCS, 'accepted', created);
+  const keyHolder = (spec.team.find((m) => m.role === 'developer') ?? spec.team[0]).name;
   (['live', 'test'] as const).forEach((mode) =>
-    run('INSERT INTO api_keys (merchant_id, mode, public_key, secret_key, created_at, last_used_at) VALUES (?, ?, ?, ?, ?, ?)', [
-      spec.id, mode, apiKey('pk', mode, spec.id), apiKey('sk', mode, spec.id), iso(created), iso(addDays(ctx.at, mode === 'live' ? 0 : -1)),
+    run('INSERT INTO api_keys (merchant_id, mode, public_key, secret_key, created_by, created_at, last_used_at) VALUES (?, ?, ?, ?, ?, ?, ?)', [
+      spec.id, mode, apiKey('pk', mode, spec.id), apiKey('sk', mode, spec.id), keyHolder, iso(created), iso(addDays(ctx.at, mode === 'live' ? 0 : -1)),
     ]),
   );
   const steps: [number, string, string][] = [

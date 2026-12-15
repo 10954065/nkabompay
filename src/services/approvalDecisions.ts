@@ -2,6 +2,7 @@ import { get, transaction } from '../db/core';
 import type { ApprovalKind, ApprovalRow } from '../db/types';
 import { now } from '../lib/clock';
 import { applyAccountApproval, dropAccountChange } from './accountChange';
+import { applyLiveRoll, dropLiveRoll } from './apiKeys';
 import { ApprovalError, approvalById, closeRequest, decisionBlocker } from './approvals';
 import type { Approver, Requester } from './approvals';
 import { audit, sendMessage } from './notify';
@@ -19,6 +20,7 @@ const HANDLERS: Record<ApprovalKind, Handler> = {
   invite_member: { approve: approveInvite, drop: dropInvite },
   change_role: { approve: applyRoleChange, drop: dropTeamChange },
   remove_member: { approve: applyRemoval, drop: dropTeamChange },
+  roll_live_keys: { approve: applyLiveRoll, drop: dropLiveRoll },
 };
 
 function handlerFor(kind: ApprovalKind): Handler {

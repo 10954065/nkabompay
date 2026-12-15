@@ -3,7 +3,7 @@ import type { ApprovalKind, ApprovalRow, MembershipRow, Role } from '../db/types
 import { now } from '../lib/clock';
 import { hashPassword, newSalt, randomString, verifyPassword } from '../lib/crypto';
 import { DAY } from '../lib/dates';
-import { closeRequest, createApproval, payloadOf } from './approvals';
+import { canAsk, closeRequest, createApproval, payloadOf } from './approvals';
 import type { Requester } from './approvals';
 import { isValidEmail, passwordRules } from './auth';
 import { absoluteUrl } from './links';
@@ -306,7 +306,7 @@ export function applyRoleChange(request: ApprovalRow, approver: Requester, at: D
   if (!ROLES.includes(role)) throw new TeamError('That role is not valid.');
   if (m.role === 'owner' && role !== 'owner' && activeOwners(request.merchant_id) <= 1) throw new TeamError('Every business needs at least one owner.');
   run('UPDATE memberships SET role = ?, outlet_id = ?, approved_by = ? WHERE id = ?', [role, outletId, approver.userId, m.id]);
-  if (m.role === 'owner' && role !== 'owner') withdrawRequestsBy(request.merchant_id, m, at);
+  withdrawRequestsBy(request.merchant_id, m, at, role);
   const label = roleName(role, outletName(request.merchant_id, outletId));
   notify(request.merchant_id, 'info', `${m.display_name} is now ${label}`, { link: '/settings?tab=team', at: at.toISOString() });
   sendMessage('email', m.email, `Your role at ${tradingName(request.merchant_id)} on NkabomPay is now ${label}.`, {
@@ -330,7 +330,7 @@ export function applyRemoval(request: ApprovalRow, _approver: Requester, at: Dat
   if (m.role === 'owner' && activeOwners(request.merchant_id) <= 1) throw new TeamError('Every business needs at least one owner.');
   run("UPDATE memberships SET status = 'removed', invite_token = NULL, invite_expires_at = NULL WHERE id = ?", [m.id]);
   if (m.user_id) run('DELETE FROM sessions WHERE user_id = ? AND merchant_id = ?', [m.user_id, request.merchant_id]);
-  withdrawRequestsBy(request.merchant_id, m, at);
+  withdrawRequestsBy(request.merchant_id, m, at, null);
   notify(request.merchant_id, 'info', `${m.display_name} was removed from the team`, { link: '/settings?tab=team', at: at.toISOString() });
   sendMessage('email', m.email, `Your access to ${tradingName(request.merchant_id)} on NkabomPay has ended. Contact the business owner if this is a mistake.`, {
     subject: 'Your NkabomPay access has ended',
@@ -339,15 +339,21 @@ export function applyRemoval(request: ApprovalRow, _approver: Requester, at: Dat
   });
 }
 
-/** Someone who is no longer an owner cannot leave requests waiting for approval. */
-function withdrawRequestsBy(merchantId: number, m: Pick<MembershipRow, 'user_id' | 'display_name'>, at: Date): void {
+/**
+ * Requests someone can no longer make are withdrawn when their role changes or
+ * they leave: a former owner's team changes, a former developer's key roll.
+ */
+function withdrawRequestsBy(merchantId: number, m: Pick<MembershipRow, 'user_id' | 'display_name'>, at: Date, newRole: Role | null): void {
   if (!m.user_id) return;
   const open = all<ApprovalRow>("SELECT * FROM approval_requests WHERE merchant_id = ? AND requested_by = ? AND status = 'pending'", [merchantId, m.user_id]);
-  open.forEach((r) => {
-    closeRequest(r.id, 'cancelled', { userId: m.user_id as number, name: m.display_name }, 'Withdrawn: the person who asked is no longer an owner.', at);
-    if (r.kind === 'invite_member') dropInvite(r);
-    if (r.kind === 'settlement_account') run("UPDATE settlement_accounts SET status = 'rejected' WHERE id = ? AND status = 'pending'", [r.subject_id]);
-  });
+  open
+    .filter((r) => !canAsk(r.kind, newRole))
+    .forEach((r) => {
+      const note = newRole ? 'Withdrawn: the person who asked has a new role.' : 'Withdrawn: the person who asked left the team.';
+      closeRequest(r.id, 'cancelled', { userId: m.user_id as number, name: m.display_name }, note, at);
+      if (r.kind === 'invite_member') dropInvite(r);
+      if (r.kind === 'settlement_account') run("UPDATE settlement_accounts SET status = 'rejected' WHERE id = ? AND status = 'pending'", [r.subject_id]);
+    });
 }
 
 /** A declined change or removal leaves the person as they were. */

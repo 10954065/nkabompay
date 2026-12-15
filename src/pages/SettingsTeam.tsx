@@ -274,7 +274,7 @@ function PendingApprovals({ merchantId, actor }: { merchantId: number; actor: Te
         Pending approvals
       </h2>
       {requests.length === 0 ? (
-        <p className="small muted">Nothing is waiting. Team and settlement account changes appear here for a second owner.</p>
+        <p className="small muted">Nothing is waiting. Team, settlement account and live API key changes appear here for a second owner.</p>
       ) : (
         <ul className="approval-list">
           {requests.map((r) => {

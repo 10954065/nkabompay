@@ -99,20 +99,31 @@ function signInAlert(user: UserRow, merchantId: number, at: Date): void {
   }
 }
 
+/**
+ * The mode a session opens in: live for a live business, test while it is
+ * onboarding. Developers start in test, where their work happens.
+ */
+function startingMode(userId: number, merchantId: number): Mode {
+  const row = get<{ status: string; role: string }>(
+    "SELECT m.status, ms.role FROM merchants m JOIN memberships ms ON ms.merchant_id = m.id AND ms.user_id = ? AND ms.status = 'active' WHERE m.id = ?",
+    [userId, merchantId],
+  );
+  return row?.status === 'live' && row.role !== 'developer' ? 'live' : 'test';
+}
+
 function createSession(user: UserRow, keepSignedIn: boolean): SessionRow {
   const at = now();
   const membership = get<{ merchant_id: number }>(
     "SELECT merchant_id FROM memberships WHERE user_id = ? AND status = 'active' ORDER BY id LIMIT 1",
     [user.id],
   );
-  const merchant = membership ? get<{ status: string }>('SELECT status FROM merchants WHERE id = ?', [membership.merchant_id]) : undefined;
   const token = randomHex(32);
   const expires = new Date(at.getTime() + (keepSignedIn ? KEEP_SIGNED_IN_HOURS : SESSION_HOURS) * HOUR);
   run('INSERT INTO sessions (token, user_id, merchant_id, mode, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?)', [
     token,
     user.id,
     membership?.merchant_id ?? null,
-    merchant && merchant.status !== 'live' ? 'test' : 'live',
+    membership ? startingMode(user.id, membership.merchant_id) : 'live',
     at.toISOString(),
     expires.toISOString(),
   ]);
@@ -283,6 +294,5 @@ export function merchantsForUser(userId: number): { id: number; trading_name: st
 export function switchMerchant(token: string, userId: number, merchantId: number): void {
   const allowed = get("SELECT 1 FROM memberships WHERE user_id = ? AND merchant_id = ? AND status = 'active'", [userId, merchantId]);
   if (!allowed) throw new AuthError('You do not have access to that business.');
-  const merchant = get<{ status: string }>('SELECT status FROM merchants WHERE id = ?', [merchantId]);
-  run('UPDATE sessions SET merchant_id = ?, mode = ? WHERE token = ?', [merchantId, merchant?.status === 'live' ? 'live' : 'test', token]);
+  run('UPDATE sessions SET merchant_id = ?, mode = ? WHERE token = ?', [merchantId, startingMode(userId, merchantId), token]);
 }

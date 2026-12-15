@@ -1,33 +1,7 @@
 import { Link, Navigate } from 'react-router';
-import { Icon, Logo } from '../components/Icon';
-import type { IconName } from '../components/Icon';
-import { Topbar } from '../components/Shell';
+import { Logo } from '../components/Icon';
 import { initials } from '../components/ui';
 import { useSession } from '../hooks/useSession';
-
-type Props = { title: string; icon: IconName; summary: string };
-
-/** A screen whose data views ship in a later release. It still sits inside the real dashboard. */
-export function Upcoming({ title, icon, summary }: Props) {
-  return (
-    <>
-      <Topbar title={title} />
-      <main className="page">
-        <section className="card card-pad stack" style={{ gap: 14, maxWidth: 640 }}>
-          <span className="tile-icon" style={{ width: 44, height: 44, background: 'var(--ok-bg)', color: 'var(--green)' }}>
-            <Icon name={icon} size={22} />
-          </span>
-          <h1 style={{ fontSize: 20, fontWeight: 600 }}>{title} is on its way</h1>
-          <p className="muted">{summary}</p>
-          <p className="small muted">The data behind it is already in your database. The Overview shows a live summary in the meantime.</p>
-          <Link to="/" className="btn" style={{ alignSelf: 'flex-start' }}>
-            Back to Overview
-          </Link>
-        </section>
-      </main>
-    </>
-  );
-}
 
 /** Landing page for NkabomPay staff until the operations console is connected. */
 export function OpsHome() {
