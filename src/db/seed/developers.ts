@@ -1,9 +1,13 @@
 import { all, get, run } from '../core';
-import type { ChannelCode, TxnStatus } from '../types';
+import type { ChannelCode, ReportFormat, ReportFrequency, TxnStatus } from '../types';
 import { randomString } from '../../lib/crypto';
-import { DAY, HOUR, MINUTE, addDays, dayMonth, iso, monthLong, startOfDay } from '../../lib/dates';
+import { DAY, HOUR, MINUTE, addDays, dayKey, dayMonth, iso, startOfDay } from '../../lib/dates';
 import type { Random } from '../../lib/random';
 import { FAILURE_REASONS, TEST_INSTRUMENTS, maskContact, upsertCustomer } from '../../services/payments';
+import type { TemplateId } from '../../services/reportData';
+import type { Period } from '../../services/reportFiles';
+import { nextRunAfter, schedulePeriod } from '../../services/reportSchedules';
+import { buildReport, periodOf, recordExport } from '../../services/reports';
 import { WEBHOOK_EVENTS } from '../../services/webhooks';
 import type { TxnWriter } from './activity';
 import type { SeededMerchant } from './merchants';
@@ -200,60 +204,56 @@ function seedIntegrationProjects(merchantId: number, at: Date): void {
   ]);
 }
 
-function nextMonday(at: Date): Date {
-  const day = startOfDay(at);
-  const offset = (8 - day.getUTCDay()) % 7 || 7;
-  return addDays(day, offset);
+/** The most recent weekly run (Monday 08:00) at or before the given time. */
+function lastWeeklyRun(at: Date): Date {
+  let day = startOfDay(at);
+  while (day.getUTCDay() !== 1 || day.getTime() + 8 * HOUR > at.getTime()) day = addDays(day, -1);
+  return new Date(day.getTime() + 8 * HOUR);
 }
 
+/**
+ * The schedules and Recent exports from the Reports design. Exports are built
+ * with the real report builder, so their row and page counts are true.
+ */
 function seedReports(merchant: SeededMerchant, at: Date): void {
-  const today = startOfDay(at);
-  const firstOfMonth = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), 1));
-  const firstOfNext = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() + 1, 1));
+  const team = (role: string): string[] =>
+    all<{ email: string }>("SELECT email FROM memberships WHERE merchant_id = ? AND role = ? AND status = 'active' ORDER BY id", [merchant.id, role]).map((r) => r.email);
   const created = iso(addDays(at, -120));
-  const schedules: [string, string, string, string, Date][] = [
-    ['daily', 'daily', 'Akosua Mensah, outlet managers', 'csv', new Date(addDays(today, 1).getTime() + 7 * HOUR)],
-    ['recon', 'weekly', 'K. Ofori & Associates (accountant)', 'xlsx', new Date(nextMonday(at).getTime() + 8 * HOUR)],
-    ['fees', 'monthly', 'Finance inbox', 'pdf', new Date(firstOfNext.getTime() + 8 * HOUR)],
+  const schedules: [TemplateId, ReportFrequency, string, string[], ReportFormat][] = [
+    ['daily', 'daily', 'Akosua Mensah, outlet managers', [team('owner')[0], ...team('outlet_manager')], 'csv'],
+    ['recon', 'weekly', 'K. Ofori & Associates (accountant)', team('accountant'), 'xlsx'],
+    ['fees', 'monthly', 'Finance inbox', team('finance'), 'pdf'],
   ];
-  for (const [template, frequency, recipients, format, next] of schedules) {
-    run('INSERT INTO report_schedules (merchant_id, template, frequency, recipients, format, next_run_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)', [
-      merchant.id, template, frequency, recipients, format, iso(next), created,
-    ]);
+  for (const [template, frequency, recipients, emails, format] of schedules) {
+    run(
+      `INSERT INTO report_schedules (merchant_id, template, frequency, recipients, recipient_emails, format, next_run_at, created_by, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [merchant.id, template, frequency, recipients, emails.join(','), format, iso(nextRunAfter(frequency, at)), 'Akosua Mensah', created],
+    );
   }
 
-  const lastMonthStart = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() - 1, 1));
-  const lastMonthEnd = addDays(firstOfMonth, -1);
-  const count = (sql: string, params: (string | number)[]): number => all<{ n: number }>(sql, params)[0]?.n ?? 0;
-  const monthRows = count("SELECT COUNT(*) AS n FROM transactions WHERE merchant_id = ? AND mode = 'live' AND created_at >= ? AND created_at < ?", [
-    merchant.id, iso(lastMonthStart), iso(firstOfMonth),
-  ]);
-  const osu = merchant.outlets[1];
-  const osuRows = count("SELECT COUNT(*) AS n FROM transactions WHERE merchant_id = ? AND mode = 'live' AND outlet_id = ? AND created_at >= ? AND created_at < ?", [
-    merchant.id, osu.id, iso(lastMonthStart), iso(firstOfMonth),
-  ]);
-  const weekStart = addDays(nextMonday(at), -21);
-  const weekRows = count("SELECT COUNT(*) AS n FROM transactions WHERE merchant_id = ? AND mode = 'live' AND created_at >= ? AND created_at < ?", [
-    merchant.id, iso(weekStart), iso(addDays(weekStart, 7)),
-  ]);
-  const quarter = Math.floor(today.getUTCMonth() / 3);
-  const quarterStart = new Date(Date.UTC(today.getUTCFullYear(), (quarter - 1) * 3, 1));
-  const quarterEnd = new Date(Date.UTC(today.getUTCFullYear(), quarter * 3, 1));
-  const quarterLabel = `Q${((quarter + 3) % 4) + 1}`;
-
-  const exports: [string, string, string, Date | null, Date | null, number | null, number, string, Date][] = [
-    ['fees', `${monthLong(lastMonthStart)} statement`, 'pdf', lastMonthStart, lastMonthEnd, null, monthRows, 'Scheduled report', new Date(firstOfMonth.getTime() + 8 * HOUR)],
-    ['recon', `Settlement reconciliation · w/c ${dayMonth(weekStart)}`, 'xlsx', weekStart, addDays(weekStart, 6), null, weekRows, 'Scheduled report', new Date(addDays(weekStart, 7).getTime() + 8 * HOUR)],
-    ['daily', `Transactions · ${osu.name} · ${lastMonthStart.getUTCDate()} to ${dayMonth(lastMonthEnd)}`, 'csv', lastMonthStart, lastMonthEnd, osu.id, osuRows, 'Kojo Badu', new Date(addDays(firstOfMonth, 1).getTime() + 10 * HOUR + 14 * MINUTE)],
-    ['channel', `Channel performance · ${quarterLabel}`, 'pdf', quarterStart, addDays(quarterEnd, -1), null, 0, 'Akosua Mensah', new Date(addDays(quarterEnd, 1).getTime() + 9 * HOUR)],
+  const today = startOfDay(at);
+  const year = today.getUTCFullYear();
+  const month = today.getUTCMonth();
+  const firstOfMonth = new Date(Date.UTC(year, month, 1));
+  const lastMonth = periodOf(dayKey(new Date(Date.UTC(year, month - 1, 1))), dayKey(addDays(firstOfMonth, -1)));
+  const quarter = Math.floor(month / 3);
+  const quarterStart = new Date(Date.UTC(year, (quarter - 1) * 3, 1));
+  const quarterEnd = addDays(new Date(Date.UTC(year, quarter * 3, 1)), -1);
+  const weekly = lastWeeklyRun(at);
+  const daily = new Date(today.getTime() + 7 * HOUR > at.getTime() ? addDays(today, -1).getTime() + 7 * HOUR : today.getTime() + 7 * HOUR);
+  const scheduled = 'Scheduled report';
+  const exports: { template: TemplateId; period: Period; outletId: number | null; format: ReportFormat; by: string; when: Date; name?: string }[] = [
+    { template: 'channel', period: periodOf(dayKey(quarterStart), dayKey(quarterEnd)), outletId: null, format: 'pdf', by: 'Akosua Mensah', when: new Date(addDays(quarterEnd, 2).getTime() + 9 * HOUR), name: `Channel performance · Q${((quarter + 3) % 4) + 1}` },
+    { template: 'fees', period: lastMonth, outletId: null, format: 'pdf', by: scheduled, when: new Date(firstOfMonth.getTime() + 8 * HOUR) },
+    { template: 'daily', period: lastMonth, outletId: merchant.outlets[1].id, format: 'csv', by: 'Kojo Badu', when: new Date(addDays(firstOfMonth, 1).getTime() + 10 * HOUR + 14 * MINUTE) },
+    { template: 'recon', period: schedulePeriod('weekly', weekly), outletId: null, format: 'xlsx', by: scheduled, when: weekly },
+    { template: 'daily', period: schedulePeriod('daily', daily), outletId: null, format: 'csv', by: scheduled, when: daily },
   ];
-  for (const [template, name, format, start, end, outletId, rows, by, when] of exports) {
-    if (when.getTime() > at.getTime()) continue;
-    run(
-      `INSERT INTO report_exports (merchant_id, template, name, format, period_start, period_end, outlet_id, row_count, created_by, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [merchant.id, template, name, format, start ? iso(start).slice(0, 10) : null, end ? iso(end).slice(0, 10) : null, outletId, rows, by, iso(when)],
-    );
+  for (const e of exports) {
+    if (e.when.getTime() > at.getTime()) continue;
+    const report = buildReport({ merchantId: merchant.id, templateId: e.template, period: e.period, outletId: e.outletId, mode: 'live' }, e.when, e.by, e.name);
+    recordExport(merchant.id, report, e.format, e.outletId, e.when);
   }
 }
 

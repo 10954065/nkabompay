@@ -513,16 +513,22 @@ CREATE TABLE report_schedules (
   merchant_id INTEGER NOT NULL REFERENCES merchants (id) ON DELETE CASCADE,
   template    TEXT NOT NULL,
   frequency   TEXT NOT NULL CHECK (frequency IN ('daily', 'weekly', 'monthly')),
+  -- Who it goes to, as shown on screen, and the addresses it is emailed to.
   recipients  TEXT NOT NULL,
+  recipient_emails TEXT NOT NULL DEFAULT '',
   format      TEXT NOT NULL DEFAULT 'csv' CHECK (format IN ('csv', 'pdf', 'xlsx')),
+  outlet_id   INTEGER REFERENCES outlets (id),
   next_run_at TEXT NOT NULL,
+  last_run_at TEXT,
   active      INTEGER NOT NULL DEFAULT 1 CHECK (active IN (0, 1)),
+  created_by  TEXT,
   created_at  TEXT NOT NULL
 );
 
 CREATE TABLE report_exports (
   id           INTEGER PRIMARY KEY,
   merchant_id  INTEGER NOT NULL REFERENCES merchants (id) ON DELETE CASCADE,
+  mode         TEXT NOT NULL DEFAULT 'live' CHECK (mode IN ('live', 'test')),
   template     TEXT NOT NULL,
   name         TEXT NOT NULL,
   format       TEXT NOT NULL CHECK (format IN ('csv', 'pdf', 'xlsx')),
@@ -530,6 +536,8 @@ CREATE TABLE report_exports (
   period_end   TEXT,
   outlet_id    INTEGER REFERENCES outlets (id),
   row_count    INTEGER NOT NULL,
+  -- Printed pages, for PDF exports only.
+  pages        INTEGER,
   created_by   TEXT NOT NULL,
   created_at   TEXT NOT NULL
 );
@@ -561,6 +569,28 @@ CREATE TABLE management_decisions (
   created_at  TEXT NOT NULL,
   decided_at  TEXT
 );
+
+-- Sensitive changes that a second owner must approve: settlement account and team changes.
+CREATE TABLE approval_requests (
+  id                INTEGER PRIMARY KEY,
+  merchant_id       INTEGER NOT NULL REFERENCES merchants (id) ON DELETE CASCADE,
+  kind              TEXT NOT NULL CHECK (kind IN ('settlement_account', 'invite_member', 'change_role', 'remove_member')),
+  summary           TEXT NOT NULL,
+  -- The settlement account or membership the request is about.
+  subject_id        INTEGER NOT NULL,
+  -- JSON with the requested change, read by the code that applies it.
+  payload           TEXT NOT NULL DEFAULT '{}',
+  status            TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'declined', 'cancelled')),
+  requested_by      INTEGER NOT NULL REFERENCES users (id),
+  requested_by_name TEXT NOT NULL,
+  decided_by        INTEGER REFERENCES users (id),
+  decided_by_name   TEXT,
+  decision_note     TEXT,
+  created_at        TEXT NOT NULL,
+  decided_at        TEXT
+);
+
+CREATE INDEX idx_approvals_merchant ON approval_requests (merchant_id, status);
 
 CREATE TABLE audit_log (
   id          INTEGER PRIMARY KEY,

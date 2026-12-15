@@ -306,3 +306,57 @@ export interface MessageRow {
   created_at: string;
   read_at: string | null;
 }
+
+export type ApprovalKind = 'settlement_account' | 'invite_member' | 'change_role' | 'remove_member';
+
+export interface ApprovalRow {
+  id: number;
+  merchant_id: number;
+  kind: ApprovalKind;
+  summary: string;
+  subject_id: number;
+  payload: string;
+  status: 'pending' | 'approved' | 'declined' | 'cancelled';
+  requested_by: number;
+  requested_by_name: string;
+  decided_by: number | null;
+  decided_by_name: string | null;
+  decision_note: string | null;
+  created_at: string;
+  decided_at: string | null;
+}
+
+export type ReportFormat = 'csv' | 'pdf' | 'xlsx';
+export type ReportFrequency = 'daily' | 'weekly' | 'monthly';
+
+export interface ReportScheduleRow {
+  id: number;
+  merchant_id: number;
+  template: string;
+  frequency: ReportFrequency;
+  recipients: string;
+  recipient_emails: string;
+  format: ReportFormat;
+  outlet_id: number | null;
+  next_run_at: string;
+  last_run_at: string | null;
+  active: number;
+  created_by: string | null;
+  created_at: string;
+}
+
+export interface ReportExportRow {
+  id: number;
+  merchant_id: number;
+  mode: Mode;
+  template: string;
+  name: string;
+  format: ReportFormat;
+  period_start: string | null;
+  period_end: string | null;
+  outlet_id: number | null;
+  row_count: number;
+  pages: number | null;
+  created_by: string;
+  created_at: string;
+}

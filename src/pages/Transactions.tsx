@@ -97,7 +97,7 @@ export function Transactions() {
     apply({ range, from: filters.from ?? dayKey(addDays(now, -6)), to: filters.to ?? dayKey(now) });
   };
   const clearFilters = (): void =>
-    setParams(filtersToParams({ ...filters, range: filters.q ? 'all' : '7d', from: null, to: null, channel: 'all', outlet: 'all', min: null, max: null }, 1));
+    setParams(filtersToParams({ ...filters, range: filters.q ? 'all' : '7d', from: null, to: null, channel: 'all', outlet: 'all', min: null, max: null, batch: null }, 1));
   const clearSearch = (): void => apply({ q: '', range: params.has('range') ? filters.range : '7d' });
   const exportCsv = (): void => {
     const { csv, count: rows } = transactionsCsv(scope, filters);
@@ -156,6 +156,25 @@ export function Transactions() {
             <button type="button" className="link-btn" onClick={clearSearch}>
               Clear search
             </button>
+          </div>
+        ) : null}
+
+        {filters.batch ? (
+          <div className="notice notice-info" role="status">
+            <span className="row">
+              <Icon name="bank" size={16} />
+              <span>
+                Payments paid out in batch <strong className="mono">{filters.batch}</strong>
+              </span>
+            </span>
+            <span className="row" style={{ gap: 16 }}>
+              <Link className="link-btn" to="/settlements">
+                Back to Settlements
+              </Link>
+              <button type="button" className="link-btn" onClick={() => apply({ batch: null, range: '7d' })}>
+                Show all payments
+              </button>
+            </span>
           </div>
         ) : null}
 

@@ -10,6 +10,8 @@ import { dispatchWebhook } from './webhooks';
 /** Bank partner pays from 09:00; each merchant lands a few minutes apart. */
 const PAYOUT_HOUR = 9;
 const DUE_HOUR = 10;
+/** Batches worth less than this roll over and are paid with the next one (GH₵ 50.00). */
+export const MIN_PAYOUT = 5_000;
 
 /** STL-1204 is the batch paid out on 4 December. */
 export function settlementReference(payoutDay: string): string {
@@ -66,6 +68,7 @@ function groupByPayoutDay(rows: Settleable[]): Map<string, Settleable[]> {
 /**
  * Closes every trading period whose payout day has arrived into a settlement batch
  * (Process 3, steps 1 and 2). Refunds processed since the last batch are deducted.
+ * A period worth less than the minimum payout rolls into the next one.
  */
 function createDueBatches(merchantId: number, today: string, createdAt: string): void {
   const rows = all<Settleable>(
@@ -75,7 +78,9 @@ function createDueBatches(merchantId: number, today: string, createdAt: string):
     [merchantId, today],
   );
   const groups = [...groupByPayoutDay(rows).entries()].filter(([payoutDay]) => payoutDay <= today).sort(([a], [b]) => a.localeCompare(b));
-  for (const [payoutDay, items] of groups) {
+  let carried: Settleable[] = [];
+  for (const [payoutDay, group] of groups) {
+    const items = [...carried, ...group];
     const days = items.map((i) => i.day).sort();
     const gross = items.reduce((sum, i) => sum + i.amount, 0);
     const fees = items.reduce((sum, i) => sum + i.fee, 0);
@@ -85,6 +90,11 @@ function createDueBatches(merchantId: number, today: string, createdAt: string):
       [merchantId, `${payoutDay}T00:00:00.000Z`],
     );
     const refunds = refundRows.reduce((sum, r) => sum + r.amount, 0);
+    if (gross - fees - refunds < MIN_PAYOUT) {
+      carried = items;
+      continue;
+    }
+    carried = [];
     const reference = uniqueReference(merchantId, settlementReference(payoutDay));
     const settlementId = run(
       `INSERT INTO settlements (reference, merchant_id, period_start, period_end, txn_count, gross, fees, refunds, net, status,
@@ -103,20 +113,30 @@ function createDueBatches(merchantId: number, today: string, createdAt: string):
   }
 }
 
+/** True while a new settlement account waits for the bank partner to confirm it. Payouts pause until then. */
+export function payoutsOnHold(merchantId: number): boolean {
+  return Boolean(get("SELECT 1 FROM settlement_accounts WHERE merchant_id = ? AND status = 'pending' AND approved_by IS NOT NULL", [merchantId]));
+}
+
 /** Marks scheduled batches as paid once the bank partner's payout time has passed (steps 3 to 7). */
 function payDueBatches(at: Date, sendNotices: boolean): void {
   const scheduled = all<SettlementRow>("SELECT * FROM settlements WHERE status = 'scheduled'");
   for (const batch of scheduled) {
     const payoutDay = batch.due_at.slice(0, 10);
-    const paidAt = payoutMoment(payoutDay, batch.merchant_id);
-    if (at < paidAt) continue;
-    run("UPDATE settlements SET status = 'paid', paid_at = ?, reconciliation = 'matched', bank_reference = ? WHERE id = ?", [
+    const dueAt = payoutMoment(payoutDay, batch.merchant_id);
+    if (at < dueAt || payoutsOnHold(batch.merchant_id)) continue;
+    // A batch held for an account change is paid to the new account, once the bank partner confirmed it.
+    const accountId = activeAccountId(batch.merchant_id) ?? batch.settlement_account_id;
+    const verifiedAt = get<{ verified_at: string | null }>('SELECT verified_at FROM settlement_accounts WHERE id = ?', [accountId])?.verified_at;
+    const paidAt = verifiedAt && new Date(verifiedAt) > dueAt ? new Date(verifiedAt) : dueAt;
+    run("UPDATE settlements SET status = 'paid', paid_at = ?, reconciliation = 'matched', bank_reference = ?, settlement_account_id = ? WHERE id = ?", [
       paidAt.toISOString(),
       `BNK-${randomString(10, '0123456789')}`,
+      accountId,
       batch.id,
     ]);
     if (!sendNotices) continue;
-    const account = get<{ account_number: string }>('SELECT account_number FROM settlement_accounts WHERE id = ?', [batch.settlement_account_id]);
+    const account = get<{ account_number: string }>('SELECT account_number FROM settlement_accounts WHERE id = ?', [accountId]);
     notify(batch.merchant_id, 'success', `Settlement ${batch.reference} paid`, {
       body: `${cedis(batch.net)} was paid to account ••••${account?.account_number.slice(-4) ?? '0000'} by the bank partner.`,
       link: '/settlements',

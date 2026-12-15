@@ -6,7 +6,17 @@ import type { MembershipRow, Mode, Role } from '../db/types';
  * "with_approval" means a second person (an Owner) must approve the action.
  */
 export type Access = 'yes' | 'own_outlet' | 'with_approval' | 'no';
-export type Permission = 'view_transactions' | 'export' | 'create_links' | 'request_refunds' | 'approve_refunds' | 'manage_developers';
+export type Permission =
+  | 'view_transactions'
+  | 'export'
+  | 'create_links'
+  | 'request_refunds'
+  | 'approve_refunds'
+  | 'view_settlements'
+  | 'change_settlement_account'
+  | 'manage_team'
+  | 'schedule_reports'
+  | 'manage_developers';
 
 const MATRIX: Record<Permission, Record<Role, Access>> = {
   view_transactions: { owner: 'yes', finance: 'yes', outlet_manager: 'own_outlet', accountant: 'yes', developer: 'no' },
@@ -14,8 +24,32 @@ const MATRIX: Record<Permission, Record<Role, Access>> = {
   create_links: { owner: 'yes', finance: 'yes', outlet_manager: 'own_outlet', accountant: 'no', developer: 'no' },
   request_refunds: { owner: 'yes', finance: 'with_approval', outlet_manager: 'no', accountant: 'no', developer: 'no' },
   approve_refunds: { owner: 'yes', finance: 'no', outlet_manager: 'no', accountant: 'no', developer: 'no' },
+  // Payout batches cover the whole business, so they are not split by outlet.
+  view_settlements: { owner: 'yes', finance: 'yes', outlet_manager: 'no', accountant: 'yes', developer: 'no' },
+  change_settlement_account: { owner: 'with_approval', finance: 'no', outlet_manager: 'no', accountant: 'no', developer: 'no' },
+  manage_team: { owner: 'with_approval', finance: 'no', outlet_manager: 'no', accountant: 'no', developer: 'no' },
+  schedule_reports: { owner: 'yes', finance: 'yes', outlet_manager: 'no', accountant: 'no', developer: 'no' },
   manage_developers: { owner: 'yes', finance: 'no', outlet_manager: 'no', accountant: 'no', developer: 'yes' },
 };
+
+/** The rows of "What each role can do" in Settings, in the order the design lists them. */
+export const PERMISSION_ROWS: { permission: Permission; label: string }[] = [
+  { permission: 'view_transactions', label: 'View transactions' },
+  { permission: 'export', label: 'Export reports' },
+  { permission: 'create_links', label: 'Create payment links' },
+  { permission: 'request_refunds', label: 'Request refunds' },
+  { permission: 'view_settlements', label: 'See settlements' },
+  { permission: 'change_settlement_account', label: 'Change settlement account' },
+  { permission: 'manage_team', label: 'Invite or remove members' },
+  { permission: 'manage_developers', label: 'Manage API keys & webhooks' },
+];
+
+export const ACCESS_LABEL: Record<Access, string> = { yes: 'Yes', own_outlet: 'Own outlet', with_approval: 'With approval', no: 'No' };
+
+/** The raw matrix entry, for showing the table. Use access() for decisions. */
+export function matrixAccess(permission: Permission, role: Role): Access {
+  return MATRIX[permission][role];
+}
 
 export const ROLE_LABEL: Record<Role, string> = {
   owner: 'Owner',

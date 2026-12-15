@@ -11,6 +11,8 @@ import { Overview } from './pages/Overview';
 import { Payments } from './pages/Payments';
 import { SignIn } from './pages/SignIn';
 import { SignOut } from './pages/SignOut';
+import { Reports } from './pages/Reports';
+import { Settlements } from './pages/Settlements';
 import { SignUp } from './pages/SignUp';
 import { TransactionDetail } from './pages/TransactionDetail';
 import { Transactions } from './pages/Transactions';
@@ -35,8 +37,8 @@ export function App() {
               <Route path="transactions/:reference" element={<TransactionDetail />} />
               <Route path="customers" element={<Customers />} />
               <Route path="payments" element={<Payments />} />
-              <Route path="settlements" element={<Upcoming title="Settlements" icon="bank" summary="Every payout batch, what is in it, and any differences under review." />} />
-              <Route path="reports" element={<Upcoming title="Reports" icon="reports" summary="Download statements and set up scheduled reports for your accountant." />} />
+              <Route path="settlements" element={<Settlements />} />
+              <Route path="reports" element={<Reports />} />
               <Route path="outlets" element={<Upcoming title="Outlets" icon="outlets" summary="Compare outlets and manage counters and their QR codes." />} />
               <Route path="support" element={<Upcoming title="Support & disputes" icon="support" summary="Raise and follow cases with NkabomPay and its partners, and answer disputes." />} />
               <Route path="developers" element={<Upcoming title="Developers" icon="code" summary="API keys, webhooks, request logs and test payments." />} />

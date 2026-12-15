@@ -45,6 +45,8 @@ export interface TxnFilters {
   min: number | null;
   max: number | null;
   q: string;
+  /** A settlement batch reference such as STL-1204: only the payments paid out in it. */
+  batch: string | null;
 }
 
 const STATUSES: StatusFilter[] = ['all', 'successful', 'pending', 'failed', 'reversed'];
@@ -52,9 +54,11 @@ const RANGES = Object.keys(RANGE_LABEL) as RangeFilter[];
 const KINDS: KindFilter[] = ['all', 'momo', 'card', 'bank'];
 const DAY_KEY = /^\d{4}-\d{2}-\d{2}$/;
 
-/** A search covers all dates; browsing starts with the last week. */
-function defaultRange(q: string): RangeFilter {
-  return q ? 'all' : '7d';
+const BATCH_REF = /^STL-[0-9A-Z-]{3,12}$/;
+
+/** A search or a batch covers all dates; browsing starts with the last week. */
+function defaultRange(f: Pick<TxnFilters, 'q' | 'batch'>): RangeFilter {
+  return f.q || f.batch ? 'all' : '7d';
 }
 
 function pick<T extends string>(value: string | null, options: readonly T[], fallback: T): T {
@@ -71,9 +75,11 @@ export function filtersFromParams(params: URLSearchParams): TxnFilters {
   const outlet = params.get('outlet') ?? 'all';
   const from = params.get('from');
   const to = params.get('to');
+  const batchParam = (params.get('batch') ?? '').toUpperCase();
+  const batch = BATCH_REF.test(batchParam) ? batchParam : null;
   return {
     status: pick(params.get('status'), STATUSES, 'all'),
-    range: pick(params.get('range'), RANGES, defaultRange(q)),
+    range: pick(params.get('range'), RANGES, defaultRange({ q, batch })),
     from: from && DAY_KEY.test(from) ? from : null,
     to: to && DAY_KEY.test(to) ? to : null,
     channel: pick(params.get('channel'), KINDS, 'all'),
@@ -81,6 +87,7 @@ export function filtersFromParams(params: URLSearchParams): TxnFilters {
     min: pesewasParam(params.get('min')),
     max: pesewasParam(params.get('max')),
     q,
+    batch,
   };
 }
 
@@ -88,8 +95,9 @@ export function filtersFromParams(params: URLSearchParams): TxnFilters {
 export function filtersToParams(f: TxnFilters, page = 1): URLSearchParams {
   const params = new URLSearchParams();
   if (f.q) params.set('q', f.q);
+  if (f.batch) params.set('batch', f.batch);
   if (f.status !== 'all') params.set('status', f.status);
-  if (f.range !== defaultRange(f.q)) params.set('range', f.range);
+  if (f.range !== defaultRange(f)) params.set('range', f.range);
   if (f.range === 'custom' && f.from) params.set('from', f.from);
   if (f.range === 'custom' && f.to) params.set('to', f.to);
   if (f.channel !== 'all') params.set('channel', f.channel);
@@ -101,7 +109,7 @@ export function filtersToParams(f: TxnFilters, page = 1): URLSearchParams {
 }
 
 export function isFiltered(f: TxnFilters): boolean {
-  return f.range !== defaultRange(f.q) || f.channel !== 'all' || f.outlet !== 'all' || f.min !== null || f.max !== null;
+  return f.range !== defaultRange(f) || f.channel !== 'all' || f.outlet !== 'all' || f.min !== null || f.max !== null || f.batch !== null;
 }
 
 /** The [from, to) window a range covers, as ISO timestamps. */
@@ -175,6 +183,10 @@ function whereFor(scope: Scope, f: TxnFilters, withStatus: boolean): { sql: stri
     params.push(window.to);
   }
   if (f.channel !== 'all') clauses.push(KIND_SQL[f.channel]);
+  if (f.batch) {
+    clauses.push('t.settlement_id = (SELECT id FROM settlements WHERE merchant_id = ? AND reference = ?)');
+    params.push(scope.merchantId, f.batch);
+  }
   if (scope.outletId !== null) {
     clauses.push('t.outlet_id = ?');
     params.push(scope.outletId);

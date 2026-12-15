@@ -123,6 +123,23 @@ export function monthYear(value: string | Date): string {
   return `${MONTHS_SHORT[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
 }
 
+/** "November" */
+export function monthName(value: string | Date): string {
+  return MONTHS_LONG[toDate(value).getUTCMonth()];
+}
+
+/** Working days from one day to another, counting both ends: Tue to Thu is 3. */
+export function workingDaysBetween(from: string | Date, to: string | Date): number {
+  let d = startOfDay(from);
+  const end = startOfDay(to).getTime();
+  let n = 0;
+  while (d.getTime() <= end) {
+    if (isWorkingDay(d)) n++;
+    d = addDays(d, 1);
+  }
+  return n;
+}
+
 /** "November 2026" */
 export function monthLong(value: string | Date): string {
   const d = toDate(value);

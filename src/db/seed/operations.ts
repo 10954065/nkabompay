@@ -1,6 +1,6 @@
 import { all, get, run } from '../core';
 import type { ChannelCode, SettlementRow, TransactionRow, TxnSource, TxnStatus } from '../types';
-import { DAY, HOUR, MINUTE, addDays, iso, startOfDay } from '../../lib/dates';
+import { DAY, HOUR, MINUTE, addDays, dayMonth, iso, startOfDay } from '../../lib/dates';
 import type { Random } from '../../lib/random';
 import { FAILURE_REASONS } from '../../services/payments';
 import type { IncidentWindow, TxnWriter } from './activity';
@@ -225,7 +225,10 @@ export function seedSettlementDifferences(at: Date): void {
     message(caseId, 'system', 'Reconciliation check', `Daily reconciliation found 2 differences in ${weekend.reference}.`, paid);
     message(caseId, 'staff', 'Comfort Adjei', 'We raised both items with the bank partner under their case BNK-CASE-88213. You do not need to do anything.', new Date(paid.getTime() + DAY));
     message(caseId, 'partner', 'Bank partner', 'Checking the settlement file against the PSP payout instruction. Update expected within 2 working days.', addDays(at, -1));
-    if (missing) difference(weekend.id, 'missing_from_bank_file', missing.reference, missing.amount, 'Your customer paid, but the payment is not in the settlement file the bank partner sent.', caseId, 'Comfort Adjei', paid);
+    if (missing) {
+      const paidOn = dayMonth(missing.completed_at ?? missing.created_at);
+      difference(weekend.id, 'missing_from_bank_file', missing.reference, missing.amount, `Your customer paid on ${paidOn}, but the payment is not in the settlement file the bank partner sent.`, caseId, 'Comfort Adjei', paid);
+    }
     if (doubleFee) difference(weekend.id, 'fee_charged_twice', doubleFee.reference, doubleFee.fee, 'The processing fee for this payment was deducted two times.', caseId, 'Comfort Adjei', paid);
     flagBatch(weekend, 'under_review');
   }
