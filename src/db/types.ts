@@ -178,6 +178,8 @@ export interface TransactionRow {
   settlement_id: number | null;
   created_at: string;
   completed_at: string | null;
+  taken_by: number | null;
+  sale_token: string | null;
 }
 
 export type RefundStatus = 'awaiting_approval' | 'with_partner' | 'processed' | 'declined';

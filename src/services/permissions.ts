@@ -10,6 +10,7 @@ export type Permission =
   | 'view_transactions'
   | 'export'
   | 'create_links'
+  | 'take_payments'
   | 'request_refunds'
   | 'approve_refunds'
   | 'view_settlements'
@@ -22,6 +23,8 @@ const MATRIX: Record<Permission, Record<Role, Access>> = {
   view_transactions: { owner: 'yes', finance: 'yes', outlet_manager: 'own_outlet', accountant: 'yes', developer: 'no' },
   export: { owner: 'yes', finance: 'yes', outlet_manager: 'own_outlet', accountant: 'yes', developer: 'no' },
   create_links: { owner: 'yes', finance: 'yes', outlet_manager: 'own_outlet', accountant: 'no', developer: 'no' },
+  // Counter payments in the mobile app: a QR code, a mobile money prompt or Tap to Pay.
+  take_payments: { owner: 'yes', finance: 'yes', outlet_manager: 'own_outlet', accountant: 'no', developer: 'no' },
   request_refunds: { owner: 'yes', finance: 'with_approval', outlet_manager: 'no', accountant: 'no', developer: 'no' },
   approve_refunds: { owner: 'yes', finance: 'no', outlet_manager: 'no', accountant: 'no', developer: 'no' },
   // Payout batches cover the whole business, so they are not split by outlet.
@@ -37,6 +40,7 @@ export const PERMISSION_ROWS: { permission: Permission; label: string }[] = [
   { permission: 'view_transactions', label: 'View transactions' },
   { permission: 'export', label: 'Export reports' },
   { permission: 'create_links', label: 'Create payment links' },
+  { permission: 'take_payments', label: 'Take payments in the app' },
   { permission: 'request_refunds', label: 'Request refunds' },
   { permission: 'view_settlements', label: 'See settlements' },
   { permission: 'change_settlement_account', label: 'Change settlement account' },

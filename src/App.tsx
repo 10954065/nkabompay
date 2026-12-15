@@ -1,10 +1,16 @@
-import { BrowserRouter, Route, Routes } from 'react-router';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
 import { DemoInbox } from './components/DemoInbox';
 import { OpsLayout } from './components/OpsShell';
 import { MerchantLayout } from './components/Shell';
 import { ToastProvider } from './components/ui';
 import { SessionProvider } from './hooks/useSession';
 import { ApiGuide } from './pages/ApiGuide';
+import { AppHome } from './pages/app/AppHome';
+import { AppReports, AppSettlements } from './pages/app/AppMoney';
+import { AppLinks, AppNotifications, AppSupport } from './pages/app/AppMore';
+import { AppPayment, AppPayments } from './pages/app/AppPayments';
+import { AppReceive } from './pages/app/AppReceive';
+import { AppLayout } from './pages/app/AppShell';
 import { Checkout } from './pages/Checkout';
 import { Customers } from './pages/Customers';
 import { Developers } from './pages/Developers';
@@ -46,6 +52,18 @@ export function App() {
               <Route path="support" element={<SupportProcess />} />
               <Route path="incidents" element={<IncidentsProcess />} />
               <Route path="*" element={<NotFound />} />
+            </Route>
+            <Route path="/app" element={<AppLayout />}>
+              <Route index element={<AppHome />} />
+              <Route path="payments" element={<AppPayments />} />
+              <Route path="payments/:reference" element={<AppPayment />} />
+              <Route path="receive" element={<AppReceive />} />
+              <Route path="links" element={<AppLinks />} />
+              <Route path="reports" element={<AppReports />} />
+              <Route path="settlements" element={<AppSettlements />} />
+              <Route path="support" element={<AppSupport />} />
+              <Route path="notifications" element={<AppNotifications />} />
+              <Route path="*" element={<Navigate to="/app" replace />} />
             </Route>
             <Route path="/pay/c/:code" element={<Checkout />} />
             <Route path="/pay/:slug" element={<Checkout />} />

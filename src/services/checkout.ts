@@ -32,6 +32,8 @@ export interface CheckoutTarget {
   outletName: string | null;
   /** Why the customer cannot pay here, or null when they can. */
   closed: string | null;
+  /** Set when staff showed this QR code for one sale in the mobile app. */
+  saleToken: string | null;
 }
 
 function merchantBrief(id: number): MerchantBrief | undefined {
@@ -62,11 +64,24 @@ export function checkoutForLink(slug: string, at: Date = now()): CheckoutTarget 
   if (expired) closed = `This payment link has expired. Ask ${merchant.trading_name} for a new one.`;
   return {
     kind: 'link', mode: link.mode, merchant, title: link.name, description: link.description, amount: link.amount, kinds, codes,
-    linkId: link.id, counterId: null, outletId: link.outlet_id, outletName: link.outlet_name, closed,
+    linkId: link.id, counterId: null, outletId: link.outlet_id, outletName: link.outlet_name, closed, saleToken: null,
   };
 }
 
-export function checkoutForCounter(code: string, test: boolean): CheckoutTarget | null {
+/** A counter amount set by staff in the mobile app, in pesewas; anything out of range is ignored. */
+export function presetAmount(raw: string | null): number | null {
+  if (!raw || !/^\d{1,9}$/.test(raw)) return null;
+  const amount = Number(raw);
+  return amount >= 100 && amount <= MAX_PAYMENT ? amount : null;
+}
+
+/** The one-off code of a QR shown for a single sale; anything malformed is ignored. */
+export function saleTokenParam(raw: string | null): string | null {
+  return raw && /^[a-z0-9]{10}$/.test(raw) ? raw : null;
+}
+
+/** A counter's checkout. When staff showed a QR code for a set amount, the customer pays exactly that. */
+export function checkoutForCounter(code: string, test: boolean, amount: number | null = null, saleToken: string | null = null): CheckoutTarget | null {
   const counter = get<{ id: number; name: string; status: string; outlet_id: number; outlet_name: string; outlet_status: string; merchant_id: number }>(
     `SELECT k.id, k.name, k.status, o.id AS outlet_id, o.name AS outlet_name, o.status AS outlet_status, o.merchant_id
      FROM counters k JOIN outlets o ON o.id = k.outlet_id WHERE k.qr_code = ?`,
@@ -81,8 +96,10 @@ export function checkoutForCounter(code: string, test: boolean): CheckoutTarget 
   let closed = availability(merchant, mode, kinds);
   if (counter.status !== 'active' || counter.outlet_status === 'closed') closed = 'This QR code is no longer in use. Ask at the counter how to pay.';
   return {
-    kind: 'counter', mode, merchant, title: counter.name, description: 'Enter the amount shown at the counter.', amount: null,
+    kind: 'counter', mode, merchant, title: counter.name,
+    description: amount === null ? 'Enter the amount shown at the counter.' : 'The amount was set at the counter.', amount,
     kinds, codes, linkId: null, counterId: counter.id, outletId: counter.outlet_id, outletName: counter.outlet_name, closed,
+    saleToken: amount === null ? null : saleToken,
   };
 }
 
@@ -167,7 +184,7 @@ function currentTarget(target: CheckoutTarget, at: Date): CheckoutTarget | null 
     return slug ? checkoutForLink(slug, at) : null;
   }
   const code = get<{ qr_code: string }>('SELECT qr_code FROM counters WHERE id = ?', [target.counterId])?.qr_code;
-  return code ? checkoutForCounter(code, target.mode === 'test') : null;
+  return code ? checkoutForCounter(code, target.mode === 'test', target.amount, target.saleToken) : null;
 }
 
 export function beginCheckout(opened: CheckoutTarget, input: CheckoutInput, at: Date = now()): TransactionRow {
@@ -193,18 +210,22 @@ export function beginCheckout(opened: CheckoutTarget, input: CheckoutInput, at: 
       counterId: target.counterId,
       linkId: target.linkId,
       description: target.kind === 'link' ? target.title : null,
+      saleToken: target.saleToken,
     },
     at,
   );
-  if (input.kind === 'momo') {
-    sendMessage(
-      'sms',
-      normalisePhone(input.phone),
-      `${NETWORK_NAME[channel] ?? 'Mobile money'}: approve payment of ${cedis(amount)} to ${target.merchant.trading_name}? Ref ${txn.reference}. Enter your PIN on the prompt to approve. Never share your PIN.`,
-      { merchantId: target.merchant.id, at: at.toISOString() },
-    );
-  }
+  if (input.kind === 'momo') sendApprovalPrompt(txn, normalisePhone(input.phone), target.merchant.trading_name, at);
   return txn;
+}
+
+/** The network's approval prompt on the payer's phone. In the demo it lands in the Demo inbox as an SMS. */
+export function sendApprovalPrompt(txn: Pick<TransactionRow, 'channel' | 'amount' | 'reference' | 'merchant_id'>, phone: string, tradingName: string, at: Date): void {
+  sendMessage(
+    'sms',
+    phone,
+    `${NETWORK_NAME[txn.channel] ?? 'Mobile money'}: approve payment of ${cedis(txn.amount)} to ${tradingName}? Ref ${txn.reference}. Enter your PIN on the prompt to approve. Never share your PIN.`,
+    { merchantId: txn.merchant_id, at: at.toISOString() },
+  );
 }
 
 /** The partner's answer arrives: decides the outcome and records it. Safe to call twice. */

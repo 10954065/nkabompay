@@ -163,6 +163,7 @@ function Sidebar({ open, onNavigate }: { open: boolean; onNavigate: () => void }
     { to: '/settlements', label: 'Settlements', icon: 'bank' },
     { to: '/reports', label: 'Reports', icon: 'reports' },
     { to: '/outlets', label: 'Outlets', icon: 'outlets' },
+    { to: '/app', label: 'Mobile app', icon: 'phone' },
   ];
   const manage: NavItem[] = [
     { to: '/support', label: 'Support & disputes', icon: 'support', count: openCases },
@@ -310,7 +311,7 @@ export function Topbar({ title, subtitle, ownModeNotice = false }: TopbarProps) 
 }
 
 /** Someone whose access to every business has ended, for example after being removed from a team. */
-function NoBusiness({ name }: { name: string }) {
+export function NoBusiness({ name }: { name: string }) {
   return (
     <div className="auth" style={{ alignItems: 'center', justifyContent: 'center', background: 'var(--ground)' }}>
       <section className="card card-pad stack" style={{ gap: 12, maxWidth: 460, margin: 24 }}>
@@ -325,7 +326,7 @@ function NoBusiness({ name }: { name: string }) {
 }
 
 /** Signs the person out after the business's idle timeout. */
-function IdleSignOut({ merchantId }: { merchantId: number }) {
+export function IdleSignOut({ merchantId }: { merchantId: number }) {
   const { end } = useSession();
   const minutes = useQuery(() => securitySettings(merchantId).session_timeout_minutes, [merchantId]);
   useIdleSignOut(minutes, end);

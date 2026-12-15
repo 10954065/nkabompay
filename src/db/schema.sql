@@ -349,7 +349,11 @@ CREATE TABLE transactions (
   incident_id    TEXT REFERENCES incidents (id),
   settlement_id  INTEGER REFERENCES settlements (id),
   created_at     TEXT NOT NULL,
-  completed_at   TEXT
+  completed_at   TEXT,
+  -- The team member who took the payment in the mobile app (prompt or Tap to Pay).
+  taken_by       INTEGER REFERENCES users (id),
+  -- One sale's QR code shown in the mobile app, so the till sees that customer's payment and no other.
+  sale_token     TEXT
 );
 
 CREATE INDEX idx_transactions_merchant_time ON transactions (merchant_id, mode, created_at);
@@ -357,6 +361,7 @@ CREATE INDEX idx_transactions_status ON transactions (merchant_id, mode, status)
 CREATE INDEX idx_transactions_customer ON transactions (customer_id);
 CREATE INDEX idx_transactions_settlement ON transactions (settlement_id);
 CREATE INDEX idx_transactions_created ON transactions (created_at);
+CREATE INDEX idx_transactions_sale ON transactions (sale_token) WHERE sale_token IS NOT NULL;
 
 CREATE TABLE refunds (
   id             INTEGER PRIMARY KEY,

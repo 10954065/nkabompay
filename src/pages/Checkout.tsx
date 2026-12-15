@@ -7,7 +7,7 @@ import type { ChannelKind, TransactionRow } from '../db/types';
 import { useQuery } from '../hooks/useDb';
 import { shortDate, time24 } from '../lib/dates';
 import { cedis } from '../lib/money';
-import { EMPTY_CHECKOUT, NETWORK_NAME, beginCheckout, channelFor, checkoutAmount, checkoutForCounter, checkoutForLink, finishCheckout, payerFailureMessage, rawContact, validateCheckout } from '../services/checkout';
+import { EMPTY_CHECKOUT, NETWORK_NAME, beginCheckout, channelFor, checkoutAmount, checkoutForCounter, checkoutForLink, finishCheckout, payerFailureMessage, presetAmount, rawContact, saleTokenParam, validateCheckout } from '../services/checkout';
 import type { CheckoutInput, CheckoutTarget } from '../services/checkout';
 import { KIND_NAME } from '../services/links';
 import { TEST_INSTRUMENTS } from '../services/payments';
@@ -271,7 +271,9 @@ function useTarget(): CheckoutTarget | null {
   const { slug, code } = useParams();
   const [params] = useSearchParams();
   const test = params.get('test') === '1';
-  return useQuery(() => (code ? checkoutForCounter(code, test) : slug ? checkoutForLink(slug, new Date()) : null), [slug, code, test]);
+  const amount = presetAmount(params.get('amount'));
+  const sale = saleTokenParam(params.get('sale'));
+  return useQuery(() => (code ? checkoutForCounter(code, test, amount, sale) : slug ? checkoutForLink(slug, new Date()) : null), [slug, code, test, amount, sale]);
 }
 
 export function Checkout() {

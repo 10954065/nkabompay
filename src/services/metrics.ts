@@ -40,7 +40,7 @@ export interface TodaySummary {
 }
 
 /** Below this many payments last week, a percentage change says more about noise than about the business. */
-const MIN_COMPARABLE_PAYMENTS = 20;
+export const MIN_COMPARABLE_PAYMENTS = 20;
 
 export function todaySummary(merchantId: number, mode: Mode, at: Date): TodaySummary {
   const today = startOfDay(at);

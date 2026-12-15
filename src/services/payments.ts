@@ -18,6 +18,9 @@ export const TEST_INSTRUMENTS = [
 
 export type Outcome = 'approve' | 'decline' | 'timeout';
 
+/** Name used for a payer whose name is not known yet, such as a prompt to a new number. */
+export const WALK_IN = 'Walk-in customer';
+
 export const FAILURE_REASONS = {
   timeout: 'Customer did not approve within 60 seconds',
   pin: 'Wrong PIN entered',
@@ -127,12 +130,14 @@ export interface CustomerInput {
 /** Finds the customer by contact, or creates them. Returns the customer id. */
 export function upsertCustomer(input: CustomerInput): number {
   const key = contactKey(input.channel, input.contact);
-  const existing = get<{ id: number; email: string | null }>('SELECT id, email FROM customers WHERE merchant_id = ? AND contact_key = ?', [
+  const existing = get<{ id: number; name: string; email: string | null }>('SELECT id, name, email FROM customers WHERE merchant_id = ? AND contact_key = ?', [
     input.merchantId,
     key,
   ]);
   if (existing) {
     if (!existing.email && input.email) run('UPDATE customers SET email = ? WHERE id = ?', [input.email, existing.id]);
+    // A number first seen through a counter prompt gets its real name the first time the person gives one.
+    if (existing.name === WALK_IN && input.name !== WALK_IN) run('UPDATE customers SET name = ? WHERE id = ?', [input.name, existing.id]);
     return existing.id;
   }
   return run(
@@ -155,6 +160,10 @@ export interface PaymentRequest {
   counterId?: number | null;
   linkId?: number | null;
   description?: string | null;
+  /** The team member taking the payment in the mobile app. */
+  takenBy?: number | null;
+  /** The one-off code of a QR shown for a single sale in the mobile app. */
+  saleToken?: string | null;
 }
 
 /** Validates a payment request; returns a message for the person, or null when it is fine. */
@@ -186,12 +195,12 @@ export function startPayment(req: PaymentRequest, at: Date = now()): Transaction
     const reference = transactionReference(at);
     run(
       `INSERT INTO transactions (reference, merchant_id, mode, outlet_id, counter_id, link_id, customer_id, channel, source,
-         payer_name, payer_contact, amount, fee, net, status, description, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, 'pending', ?, ?)`,
+         payer_name, payer_contact, amount, fee, net, status, description, created_at, taken_by, sale_token)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, 'pending', ?, ?, ?, ?)`,
       [
         reference, req.merchantId, req.mode, req.outletId ?? null, req.counterId ?? null, req.linkId ?? null, customerId,
         req.channel, req.source, req.payerName.trim(), maskContact(req.channel, req.payerContact), req.amount,
-        req.description ?? null, createdAt,
+        req.description ?? null, createdAt, req.takenBy ?? null, req.saleToken ?? null,
       ],
     );
     return getTransactionByReference(reference) as TransactionRow;

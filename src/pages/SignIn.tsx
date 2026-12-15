@@ -13,12 +13,14 @@ import { useSession } from '../hooks/useSession';
 type Step = { kind: 'password' } | { kind: 'code' | 'verify_email'; userId: number; sentTo: string };
 const RESEND_SECONDS = 30;
 
-/** Where each kind of person starts: staff in operations, developers on the Developers page. */
+const LANDING: Record<string, string> = { developer: '/developers', outlet_manager: '/app' };
+
+/** Where each kind of person starts: staff in operations, developers on the Developers page, outlet managers in the mobile app. */
 function landingFor(userId: number): string {
   const user = get<{ kind: string }>('SELECT kind FROM users WHERE id = ?', [userId]);
   if (user?.kind === 'staff') return '/ops';
   const role = get<{ role: string }>("SELECT role FROM memberships WHERE user_id = ? AND status = 'active' ORDER BY id LIMIT 1", [userId]);
-  return role?.role === 'developer' ? '/developers' : '/';
+  return (role && LANDING[role.role]) ?? '/';
 }
 
 function useCountdown(seconds: number, key: unknown): number {

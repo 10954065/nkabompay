@@ -123,6 +123,16 @@ const PATHS = {
       <path d="M12 11v5M12 7.5h.01" />
     </>
   ),
+  qr: (
+    <>
+      <rect x="4" y="4" width="6" height="6" />
+      <rect x="14" y="4" width="6" height="6" />
+      <rect x="4" y="14" width="6" height="6" />
+      <path d="M14 14h2v2h-2zM18 18h2v2h-2zM14 18h2" />
+    </>
+  ),
+  contactless: <path d="M6.5 8.5a5 5 0 0 1 0 7M10.5 6a9 9 0 0 1 0 12M14.5 3.5a13 13 0 0 1 0 17" />,
+  share: <path d="M12 15V4M8 8l4-4 4 4M5 13v6a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-6" />,
 } satisfies Record<string, ReactElement>;
 
 export type IconName = keyof typeof PATHS;
