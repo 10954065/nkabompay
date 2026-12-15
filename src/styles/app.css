@@ -3543,6 +3543,29 @@ button.list-row:focus-visible {
 .ops-docs li:first-child {
   border-top: 0;
 }
+.ops-thread {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 320px;
+  overflow-y: auto;
+}
+.ops-msg {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+}
+.ops-msg.is-internal {
+  border-style: dashed;
+  background: var(--notice-bg);
+}
 .ops-timeline {
   list-style: none;
   margin: 0;

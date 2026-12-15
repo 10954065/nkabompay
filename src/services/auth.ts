@@ -111,6 +111,33 @@ function startingMode(userId: number, merchantId: number): Mode {
   return row?.status === 'live' && row.role !== 'developer' ? 'live' : 'test';
 }
 
+/**
+ * After a demo update rebuilds the data, signs the same person back in under
+ * the token their browser already holds, so the update does not sign them out.
+ * People whose account is not in the fresh demo data (new sign-ups) are not
+ * carried over. Returns whether a session was made.
+ */
+export function restoreSession(token: string, email: string, mode: Mode, merchantId: number | null = null, at: Date = now()): boolean {
+  const user = get<UserRow>('SELECT * FROM users WHERE email = ?', [email]);
+  if (!user || get('SELECT 1 FROM sessions WHERE token = ?', [token])) return false;
+  // The business they were looking at, if they still belong to it; otherwise their first.
+  const membership = get<{ merchant_id: number }>(
+    "SELECT merchant_id FROM memberships WHERE user_id = ? AND status = 'active' ORDER BY merchant_id = ? DESC, id LIMIT 1",
+    [user.id, merchantId ?? -1],
+  );
+  if (user.kind === 'merchant' && !membership) return false;
+  const live = membership ? get<{ status: string }>('SELECT status FROM merchants WHERE id = ?', [membership.merchant_id])?.status === 'live' : true;
+  run('INSERT INTO sessions (token, user_id, merchant_id, mode, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?)', [
+    token,
+    user.id,
+    membership?.merchant_id ?? null,
+    live ? mode : 'test',
+    at.toISOString(),
+    new Date(at.getTime() + SESSION_HOURS * HOUR).toISOString(),
+  ]);
+  return true;
+}
+
 function createSession(user: UserRow, keepSignedIn: boolean): SessionRow {
   const at = now();
   const membership = get<{ merchant_id: number }>(

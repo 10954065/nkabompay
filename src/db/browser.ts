@@ -3,6 +3,8 @@ import type { Database, SqlJsStatic } from 'sql.js';
 import wasmUrl from 'sql.js/dist/sql-wasm-browser.wasm?url';
 import { downloadBlob } from '../lib/files';
 import { DATABASE_MAX_AGE_MS, SCHEMA_VERSION, getDatabase, getMeta, hasDatabase, onCommit, publishExternalChange, setDatabase } from './core';
+import type { Mode } from './types';
+import { restoreSession } from '../services/auth';
 
 /**
  * Keeps the demo database in the visitor's browser: it lives in memory (sql.js),
@@ -137,6 +139,51 @@ async function freshDatabase(engine: SqlJsStatic, onProgress?: (message: string)
   await saveNow();
 }
 
+const SESSION_TOKEN_KEY = 'nkabompay.session';
+
+interface SignedIn {
+  token: string;
+  email: string;
+  mode: Mode;
+  merchantId: number | null;
+}
+
+/** Who this browser is signed in as, read from a database copy (including one from an older version). */
+function signedInPerson(db: Database): SignedIn | null {
+  const token = sessionStorage.getItem(SESSION_TOKEN_KEY) ?? localStorage.getItem(SESSION_TOKEN_KEY);
+  if (!token) return null;
+  try {
+    const stmt = db.prepare(
+      'SELECT u.email AS email, s.mode AS mode, s.merchant_id AS merchant FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token = ? AND s.expires_at > ?',
+    );
+    stmt.bind([token, new Date().toISOString()]);
+    const row = stmt.step() ? stmt.getAsObject() : null;
+    stmt.free();
+    return row ? { token, email: String(row.email), mode: row.mode === 'test' ? 'test' : 'live', merchantId: typeof row.merchant === 'number' ? row.merchant : null } : null;
+  } catch {
+    return null;
+  }
+}
+
+function peekSignedIn(engine: SqlJsStatic, bytes: Uint8Array): SignedIn | null {
+  try {
+    const old = new engine.Database(bytes);
+    try {
+      return signedInPerson(old);
+    } finally {
+      old.close();
+    }
+  } catch {
+    return null;
+  }
+}
+
+/** Builds a fresh demo, keeping whoever was signed in signed in. */
+async function rebuild(engine: SqlJsStatic, person: SignedIn | null, onProgress?: (message: string) => void): Promise<void> {
+  await freshDatabase(engine, onProgress);
+  if (person && restoreSession(person.token, person.email, person.mode, person.merchantId)) await saveNow();
+}
+
 /**
  * Opens the database for this tab: loads the saved copy, or builds a fresh demo
  * when there is none, it is from an older version, or it is more than 3 days old.
@@ -146,12 +193,14 @@ export async function startDatabase(onProgress?: (message: string) => void): Pro
   started = true;
   const engine = await loadEngine();
   const stored = await readStored();
+  // Kept apart from `stored`, which the check below narrows: an older copy still says who was signed in.
+  const previous: StoredDatabase | undefined = stored;
   if (isUsable(stored)) {
     revision = stored.revision;
     swapIn(engine, stored.bytes);
-    if (getMeta('schema_version') !== SCHEMA_VERSION) await freshDatabase(engine, onProgress);
+    if (getMeta('schema_version') !== SCHEMA_VERSION) await rebuild(engine, signedInPerson(getDatabase()), onProgress);
   } else {
-    await freshDatabase(engine, onProgress);
+    await rebuild(engine, previous ? peekSignedIn(engine, previous.bytes) : null, onProgress);
   }
 
   onCommit(scheduleSave);

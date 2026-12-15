@@ -10,6 +10,11 @@ import {
 } from './opsOnboarding';
 import { allProcessHealth, incidentFigures, onboardingFigures, onboardingSteps, settlementFigures, supportFigures } from './opsHealth';
 import { StaffError, recentOpsActions } from './staff';
+import { loadSession, restoreSession } from './auth';
+import {
+  caseThread, deskCounts, differenceDesk, incidentBoard, markFixed, openIncident, raiseDifference, resolveCase, resolveDifference, resolveIncident, setCaseStatus, staffReply,
+  writeReview,
+} from './opsDesk';
 import type { StaffActor } from './staff';
 
 beforeAll(() => openDemoDatabase(), 120_000);
@@ -128,5 +133,74 @@ describe('process health', () => {
     const incidents = incidentFigures(SEEDED_AT);
     expect(incidents.open.map((i) => i.id)).toEqual(['INC-0412']);
     expect(incidents.reviews).toEqual([6, 6]);
+  });
+});
+
+describe('the work desks', () => {
+  it('are for staff only', () => {
+    expect(() => differenceDesk({ userId: 9 })).toThrow(StaffError);
+    expect(() => staffReply('SUP-3344', 'Hello there', false, { userId: 9 })).toThrow(StaffError);
+    expect(() => openIncident({ title: 'Something is wrong', channel: null, level: 3, notice: 'A notice for merchants.' }, { userId: 9 })).toThrow(StaffError);
+  });
+
+  it('will not clear a bounced payout before the money is paid again', () => {
+    const bounced = differenceDesk(KWAME()).find((d) => d.description.startsWith('Payout bounced'))!;
+    expect(() => resolveDifference(bounced.id, 'The merchant gave us a new account number.', KWAME(), later(29))).toThrow('payout bounced');
+  });
+
+  it('raises a settlement difference with the partner and clears it', () => {
+    const kwame = KWAME();
+    const unknown = differenceDesk(kwame).find((d) => d.description.startsWith('Payment in PSP file'))!;
+    expect(unknown.partnerReference).toBeNull();
+    expect(() => raiseDifference(unknown.id, 'psp', 'x', kwame, later(30))).toThrow('case number');
+    raiseDifference(unknown.id, 'psp', 'psp-case-90011', kwame, later(30));
+    expect(get('SELECT status, partner_reference FROM cases WHERE reference = ?', [unknown.caseReference])).toEqual({ status: 'with_partner', partner_reference: 'PSP-CASE-90011' });
+    expect(() => resolveDifference(unknown.id, 'short', kwame, later(31))).toThrow('outcome');
+    resolveDifference(unknown.id, 'The PSP partner sent the missing payment record; our books now match.', kwame, later(31));
+    expect(get('SELECT reconciliation FROM settlements WHERE reference = ? AND merchant_id = ?', [unknown.batch, unknown.merchantId])).toEqual({ reconciliation: 'matched' });
+    expect(get('SELECT status FROM cases WHERE reference = ?', [unknown.caseReference])).toEqual({ status: 'resolved' });
+    expect(differenceDesk(kwame).some((d) => d.id === unknown.id)).toBe(false);
+  });
+
+  it('answers, routes and resolves a support case', () => {
+    const kwame = KWAME();
+    staffReply('SUP-3344', 'Thanks. Which payment reference is missing?', false, kwame, later(32));
+    expect(get("SELECT status, assignee FROM cases WHERE reference = 'SUP-3344'")).toEqual({ status: 'in_progress', assignee: 'Kwame Asare' });
+    staffReply('SUP-3344', 'Probably the Telecel incident.', true, kwame, later(33));
+    expect(caseThread('SUP-3344', kwame)?.messages.at(-1)).toMatchObject({ internal: 1 });
+    expect(() => setCaseStatus('SUP-3344', 'with_partner', '', kwame, later(34))).toThrow('partner’s case number');
+    setCaseStatus('SUP-3344', 'with_partner', 'PSP-CASE-91234', kwame, later(34));
+    expect(deskCounts(kwame).with_partner).toBeGreaterThan(0);
+    expect(() => resolveCase('SUP-3344', 'Made up', 'The payment was found and is on your dashboard now.', kwame, later(35))).toThrow('root cause');
+    resolveCase('SUP-3344', 'Partner delay', 'The payment was delayed by the partner and is on your dashboard now.', kwame, later(35));
+    expect(get("SELECT status, root_cause FROM cases WHERE reference = 'SUP-3344'")).toEqual({ status: 'resolved', root_cause: 'Partner delay' });
+    expect(() => staffReply('SUP-3344', 'One more thing', false, kwame, later(36))).toThrow('resolved');
+  });
+
+  it('runs an incident from fix to final notice and review, and opens a new one', () => {
+    const kwame = KWAME();
+    markFixed('INC-0412', kwame, later(40));
+    expect(get("SELECT status FROM incidents WHERE id = 'INC-0412'")).toEqual({ status: 'monitoring' });
+    const before = scalar<number>("SELECT COUNT(*) FROM notifications WHERE title = 'Resolved: Telecel mobile money payments slow'", [], 0);
+    const told = resolveIncident('INC-0412', 'Telecel mobile money is working normally again. Thank you for your patience.', kwame, later(41));
+    expect(told).toBeGreaterThan(0);
+    expect(scalar<number>("SELECT COUNT(*) FROM notifications WHERE title = 'Resolved: Telecel mobile money payments slow'", [], 0)).toBe(before + told);
+    expect(get("SELECT status FROM channels WHERE code = 'momo_telecel'")).toEqual({ status: 'normal' });
+    writeReview('INC-0412', 'Partner now pages us within 10 minutes of a network approval fault.', kwame, later(42));
+    expect(incidentBoard(kwame, later(42)).open).toHaveLength(0);
+    const id = openIncident({ title: 'MTN mobile money prompts delayed', channel: 'momo_mtn', level: 2, notice: 'MTN prompts are slow. Offer QR or card for now.' }, kwame, later(43));
+    expect(id).toBe('INC-0413');
+    expect(get("SELECT status FROM channels WHERE code = 'momo_mtn'")).toEqual({ status: 'degraded' });
+    expect(incidentBoard(kwame, later(44)).open[0].updates.map((u) => u.body)[0]).toBe('Incident opened at Level 2');
+  });
+});
+
+describe('keeping people signed in when the demo data is rebuilt', () => {
+  it('signs the same person back in under their token', () => {
+    expect(restoreSession('carried-token', 'akosua@asantewaakitchen.com.gh', 'live', 10482, later(50))).toBe(true);
+    expect(loadSession('carried-token')).toMatchObject({ user: { email: 'akosua@asantewaakitchen.com.gh' }, merchant: { id: 10482 } });
+    expect(restoreSession('carried-token', 'akosua@asantewaakitchen.com.gh', 'live', 10482, later(50))).toBe(false);
+    expect(restoreSession('other-token', 'someone.new@example.com.gh', 'live', null, later(50))).toBe(false);
+    expect(restoreSession('staff-token', 'kwame.asare@nkabompay.com.gh', 'live', null, later(50))).toBe(true);
   });
 });

@@ -6,6 +6,7 @@ import {
   incidentFigures, incidentSteps, paymentFigures, paymentSteps, processHealth, settlementFigures, settlementSteps, span, supportFigures, supportSteps,
 } from '../../services/opsHealth';
 import type { PaymentFigures } from '../../services/opsHealth';
+import { CaseDeskCard, DifferencesDesk, IncidentDesk } from './OpsDesks';
 import { HealthBadge, Kpis, ProcessHeader, ProcessMap, RisksAndSipoc, StepTable, pct } from './ProcessParts';
 
 /** Processes 2 to 5. Each page shares the map, step table and risks, with its own live figures. */
@@ -140,6 +141,7 @@ export function SettlementProcess() {
       />
       <ProcessMap def={def} steps={steps} bottleneck={health.bottleneck} />
       <StepTable def={def} steps={steps} />
+      <DifferencesDesk />
       <RisksAndSipoc def={def} />
     </main>
   );
@@ -166,6 +168,7 @@ export function SupportProcess() {
       />
       <ProcessMap def={def} steps={steps} bottleneck={health.bottleneck} />
       <StepTable def={def} steps={steps} />
+      <CaseDeskCard />
       <RisksAndSipoc def={def} />
     </main>
   );
@@ -191,6 +194,7 @@ export function IncidentsProcess() {
           { label: 'Reviews written', value: `${f.reviews[0]} of ${f.reviews[1]}`, sub: 'For incidents fixed this quarter' },
         ]}
       />
+      <IncidentDesk />
       <ProcessMap def={def} steps={steps} bottleneck={health.bottleneck} />
       <StepTable def={def} steps={steps} />
       <RisksAndSipoc def={def} />
