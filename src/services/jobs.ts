@@ -7,6 +7,7 @@ import { processPartnerRefunds } from './refunds';
 import { runDueSchedules } from './reportSchedules';
 import { runSettlementCycle } from './settlements';
 import { simulateTraffic } from './simulator';
+import { decideDisputes } from './support';
 import { MAX_ATTEMPTS, RETRY_MINUTES, responseFor } from './webhooks';
 
 /**
@@ -55,6 +56,7 @@ export function runJobs(at: Date = new Date()): void {
     ['links', () => expireLinks(at)],
     ['refunds', () => processPartnerRefunds(at)],
     ['accounts', () => confirmAccountChanges(at)],
+    ['disputes', () => decideDisputes(at)],
     ['settlement', () => runSettlementCycle(at)],
     ['reports', () => runDueSchedules(at)],
     ['webhooks', () => retryWebhooks(at)],

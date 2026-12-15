@@ -262,7 +262,15 @@ export function seedSupportCases(rnd: Random, at: Date, incidentId: string): voi
     status: 'in_progress', owner: 'NkabomPay support', assignee: 'Kojo Antwi', raisedBy: 'Yaw Asante', due: addDays(at, 1), created: addDays(at, -4), updated: addDays(at, -1),
   });
   message(qr, 'merchant', 'Yaw Asante', 'The QR code for Counter 1 prints as a blank page on our printer.', addDays(at, -4));
-  message(qr, 'staff', 'Kojo Antwi', 'Thanks. The PDF uses a font your printer driver does not support. A fixed download is being tested.', addDays(at, -1));
+  message(qr, 'staff', 'Kojo Antwi', 'Thanks Yaw. Which printer do you use at the Kumasi counter? We are trying the same file on our side.', new Date(addDays(at, -4).getTime() + 2 * HOUR + 10 * MINUTE));
+  message(qr, 'staff', 'Kojo Antwi', 'The PDF uses a font your printer driver does not support. A fixed download is being tested.', addDays(at, -1));
+  const terminal = insertCase({
+    reference: 'SUP-3328', merchantId: 10482, topic: 'tools', subject: 'Osu card terminal keeps disconnecting', description: 'The card terminal at Osu Counter 1 drops its connection several times a day.',
+    status: 'resolved', owner: 'NkabomPay support', assignee: 'Kojo Antwi', raisedBy: 'Kojo Badu', created: addDays(at, -9), updated: addDays(at, -6), resolved: addDays(at, -6),
+  });
+  message(terminal, 'merchant', 'Kojo Badu', 'The card terminal at Osu Counter 1 drops its connection several times a day. Customers have to pay by MoMo instead.', addDays(at, -9));
+  message(terminal, 'staff', 'Kojo Antwi', 'Sorry about this. The terminal belongs to the PSP partner, so we have asked them to check it remotely.', new Date(addDays(at, -9).getTime() + HOUR + 40 * MINUTE));
+  message(terminal, 'partner', 'PSP partner', 'The terminal SIM was replaced. It has stayed online since this morning.', addDays(at, -6));
   const agreement = insertCase({
     reference: 'SUP-3299', merchantId: 10482, topic: 'account', subject: 'Upload signed partner agreement', description: 'The PSP partner needs the updated agreement signed by both owners.',
     status: 'waiting_on_merchant', owner: 'NkabomPay onboarding', assignee: 'Abena Darko', raisedBy: 'Abena Darko', due: addDays(at, 3), created: addDays(at, -6), updated: addDays(at, -6),
@@ -290,12 +298,32 @@ export function seedSupportCases(rnd: Random, at: Date, incidentId: string): voi
     const created = addDays(at, -rnd.int(8, 55));
     const resolved = new Date(created.getTime() + rnd.int(3, 60) * HOUR);
     const merchantId = rnd.pick([10482, 10311, 10377, 10425]);
-    insertCase({
+    const assignee = rnd.pick(['Selorm Dogbe', 'Kojo Antwi', 'Comfort Adjei']);
+    const id = insertCase({
       reference: `SUP-${3200 + i * 3}`, merchantId, topic, subject: subjects[topic], description: subjects[topic],
-      status: 'closed', owner: 'NkabomPay support', assignee: rnd.pick(['Selorm Dogbe', 'Kojo Antwi', 'Comfort Adjei']), raisedBy: OWNER_NAMES[merchantId],
+      status: 'closed', owner: 'NkabomPay support', assignee, raisedBy: OWNER_NAMES[merchantId],
       rating: rnd.int(3, 5), rootCause: rnd.pick(['Partner delay', 'Customer error', 'Our configuration', 'Network timeout']), created, updated: resolved, resolved,
     });
+    // Fixed reply times keep the random sequence, and every figure seeded after this, unchanged.
+    const replied = new Date(created.getTime() + Math.min(FIRST_REPLY_MINUTES[i] * MINUTE, (resolved.getTime() - created.getTime()) / 2));
+    message(id, 'merchant', OWNER_NAMES[merchantId], `${subjects[topic]}.`, created);
+    message(id, 'staff', assignee, 'Thanks for letting us know. We are looking into it and will update you here.', replied);
+    message(id, 'staff', assignee, 'This is fixed now. Reply here if you still see the problem.', resolved);
   }
+}
+
+/** Minutes until the first answer on the older closed cases, so "Median first reply" has history. */
+const FIRST_REPLY_MINUTES = [95, 130, 72, 210, 118, 160, 84, 145, 190, 101, 66, 175, 124, 138];
+
+/** Links each case to the team member who opened it, so people who only see their own cases find them. */
+export function linkCaseAuthors(): void {
+  run(
+    `UPDATE cases SET raised_by_user = (
+       SELECT m.user_id FROM memberships m
+       WHERE m.merchant_id = cases.merchant_id AND m.display_name = cases.raised_by AND m.user_id IS NOT NULL AND m.status = 'active'
+       LIMIT 1)
+     WHERE raised_by_user IS NULL`,
+  );
 }
 
 /** Leadership decisions waiting in the operations control room. */
@@ -321,7 +349,7 @@ export function seedNotices(at: Date): void {
     "SELECT reference, net, paid_at FROM settlements WHERE merchant_id = 10482 AND status = 'paid' ORDER BY paid_at DESC LIMIT 1",
   );
   const notes: [string, string, string, string, Date][] = [
-    ['warning', 'Customer dispute needs your evidence', 'Upload a delivery note for case SUP-3342 before the deadline.', '/support', new Date(at.getTime() - 50 * MINUTE)],
+    ['warning', 'Customer dispute needs your evidence', 'Upload a delivery note for case SUP-3342 before the deadline.', '/support?case=SUP-3342', new Date(at.getTime() - 50 * MINUTE)],
     ['info', 'Monthly statement is ready', 'Your statement for last month has been shared with your accountant.', '/reports', addDays(startOfDay(at), -Math.max(0, at.getUTCDate() - 1))],
     ['warning', 'Refund waiting for approval', 'Ama Kyei asked to refund a payment from Kwame Boateng.', refundLink(), new Date(at.getTime() - 3 * HOUR)],
   ];

@@ -66,6 +66,8 @@ export interface NewCase {
   subject: string;
   description: string;
   raisedBy: string;
+  /** The signed-in team member, so people who only see their own cases can find it. */
+  raisedByUser?: number | null;
   transactionId?: number | null;
   settlementId?: number | null;
 }
@@ -88,12 +90,15 @@ export function openCase(input: NewCase, at: Date = now()): string {
     if (input.transactionId && !get('SELECT 1 FROM transactions WHERE id = ? AND merchant_id = ?', [input.transactionId, input.merchantId])) {
       throw new CaseError('That payment was not found.');
     }
+    if (input.settlementId && !get('SELECT 1 FROM settlements WHERE id = ? AND merchant_id = ?', [input.settlementId, input.merchantId])) {
+      throw new CaseError('That settlement batch was not found.');
+    }
     const reference = nextCaseReference();
     const created = at.toISOString();
     const caseId = run(
-      `INSERT INTO cases (reference, merchant_id, topic, subject, description, status, priority, owner_party, raised_by, transaction_id, settlement_id, due_at, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, 'new', 'normal', ?, ?, ?, ?, ?, ?, ?)`,
-      [reference, input.merchantId, input.topic, input.subject.trim(), input.description.trim(), route.owner, input.raisedBy, input.transactionId ?? null,
+      `INSERT INTO cases (reference, merchant_id, topic, subject, description, status, priority, owner_party, raised_by, raised_by_user, transaction_id, settlement_id, due_at, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, 'new', 'normal', ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [reference, input.merchantId, input.topic, input.subject.trim(), input.description.trim(), route.owner, input.raisedBy, input.raisedByUser ?? null, input.transactionId ?? null,
         input.settlementId ?? null, new Date(at.getTime() + route.slaHours * HOUR).toISOString(), created, created],
     ).lastId;
     run("INSERT INTO case_messages (case_id, author_kind, author_name, body, created_at) VALUES (?, 'merchant', ?, ?, ?)", [caseId, input.raisedBy, input.description.trim(), created]);
@@ -102,7 +107,7 @@ export function openCase(input: NewCase, at: Date = now()): string {
       `Case received. ${route.owner} will answer within ${route.sla}.`,
       created,
     ]);
-    notify(input.merchantId, 'info', `Case ${reference} opened`, { body: `${route.owner} will answer within ${route.sla}.`, link: '/support', at: created });
+    notify(input.merchantId, 'info', `Case ${reference} opened`, { body: `${route.owner} will answer within ${route.sla}.`, link: `/support?case=${reference}`, at: created });
     notify(input.merchantId, 'warning', `New case ${reference}`, { body: input.subject.trim(), link: '/ops/support', audience: 'staff', at: created });
     audit(input.raisedBy, 'Support case opened', { merchantId: input.merchantId, detail: `${reference} · ${input.subject.trim()}`, at: created });
     return reference;

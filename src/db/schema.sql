@@ -403,6 +403,8 @@ CREATE TABLE cases (
   owner_party       TEXT NOT NULL,
   assignee          TEXT,
   raised_by         TEXT NOT NULL,
+  -- The team member who opened the case, when it was opened from the dashboard.
+  raised_by_user    INTEGER REFERENCES users (id),
   transaction_id    INTEGER REFERENCES transactions (id),
   settlement_id     INTEGER REFERENCES settlements (id),
   incident_id       TEXT REFERENCES incidents (id),
@@ -427,6 +429,23 @@ CREATE TABLE case_messages (
   created_at  TEXT NOT NULL
 );
 
+CREATE INDEX idx_case_messages_case ON case_messages (case_id, created_at);
+
+-- Files sent with a reply or as dispute evidence. The demo keeps the name and
+-- size; the real platform stores the file with the PSP partner's case.
+CREATE TABLE case_attachments (
+  id           INTEGER PRIMARY KEY,
+  case_id      INTEGER NOT NULL REFERENCES cases (id) ON DELETE CASCADE,
+  message_id   INTEGER REFERENCES case_messages (id) ON DELETE CASCADE,
+  file_name    TEXT NOT NULL,
+  file_size    INTEGER NOT NULL CHECK (file_size > 0),
+  content_type TEXT NOT NULL,
+  uploaded_by  TEXT NOT NULL,
+  uploaded_at  TEXT NOT NULL
+);
+
+CREATE INDEX idx_case_attachments_case ON case_attachments (case_id);
+
 CREATE TABLE disputes (
   id             INTEGER PRIMARY KEY,
   transaction_id INTEGER NOT NULL REFERENCES transactions (id) ON DELETE CASCADE,
@@ -437,6 +456,7 @@ CREATE TABLE disputes (
   status         TEXT NOT NULL CHECK (status IN ('evidence_needed', 'with_partner', 'won', 'lost', 'accepted')),
   respond_by     TEXT NOT NULL,
   evidence       TEXT,
+  evidence_at    TEXT,
   created_at     TEXT NOT NULL,
   decided_at     TEXT
 );

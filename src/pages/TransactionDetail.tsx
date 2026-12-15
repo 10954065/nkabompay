@@ -14,6 +14,7 @@ import { cedis } from '../lib/money';
 import { allowed, outletScope } from '../services/permissions';
 import { receiptFileName, receiptHtml } from '../services/receipts';
 import { approveRefund, isRequester } from '../services/refunds';
+import { supportAccess } from '../services/support';
 import type { Actor } from '../services/refunds';
 import { buildTimeline, collectedThrough, paidWith, refundTotals, transactionDetail } from '../services/transactions';
 import type { TxnDetail } from '../services/transactions';
@@ -247,7 +248,7 @@ export function TransactionDetail() {
             <span>
               The customer disputed this payment. Case {detail.dispute.case_reference}, respond by {weekdayDayMonth(detail.dispute.respond_by)}.
             </span>
-            <Link to="/support">Open the case</Link>
+            {supportAccess(membership).seesAll ? <Link to={`/support?case=${detail.dispute.case_reference}`}>Open the case</Link> : null}
           </div>
         ) : null}
         {detail.incident ? (
@@ -345,6 +346,7 @@ export function TransactionDetail() {
         <ConcernDialog
           detail={detail}
           raisedBy={name}
+          raisedByUser={user.id}
           onClose={() => setDialog(null)}
           onDone={(ref) => {
             setDialog(null);

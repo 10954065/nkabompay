@@ -130,7 +130,7 @@ export function Overview() {
       <AttentionItem key="f" to="/transactions?status=failed&range=today" icon="failed" bg="var(--bad-bg)" fg="var(--bad-fg)" title={`${count(todo.failedToday)} failed ${todo.failedToday === 1 ? 'payment' : 'payments'} today`} detail={todo.topFailure ? `Mostly: ${todo.topFailure.toLowerCase()}` : 'See the reasons'} />
     ),
     todo.disputes.count > 0 && (
-      <AttentionItem key="d" to="/support" icon="scale" bg="var(--warn-bg)" fg="var(--warn-fg)" title={`${todo.disputes.count} customer ${todo.disputes.count === 1 ? 'dispute' : 'disputes'} open`} detail={todo.disputes.respondBy ? `Respond by ${weekdayDayMonth(todo.disputes.respondBy)} · with PSP partner` : 'With PSP partner'} />
+      <AttentionItem key="d" to={todo.disputes.count === 1 && todo.disputes.caseReference ? `/support?case=${todo.disputes.caseReference}` : '/support'} icon="scale" bg="var(--warn-bg)" fg="var(--warn-fg)" title={`${todo.disputes.count} customer ${todo.disputes.count === 1 ? 'dispute' : 'disputes'} open`} detail={todo.disputes.respondBy ? `Respond by ${weekdayDayMonth(todo.disputes.respondBy)} · with PSP partner` : 'With PSP partner'} />
     ),
     todo.differences && (
       <AttentionItem key="s" to="/settlements" icon="bank" bg="var(--neutral-bg)" fg="var(--neutral-fg)" title={`Batch ${todo.differences.reference} has ${todo.differences.count} ${todo.differences.count === 1 ? 'difference' : 'differences'}`} detail={`${cedis(todo.differences.amount)} under review with bank partner`} />

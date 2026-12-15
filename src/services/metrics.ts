@@ -149,7 +149,8 @@ export function recentTransactions(merchantId: number, mode: Mode, limit = 6): R
 export interface Attention {
   failedToday: number;
   topFailure: string | null;
-  disputes: { count: number; respondBy: string | null };
+  /** Open disputes, the nearest deadline and the case to open first. */
+  disputes: { count: number; respondBy: string | null; caseReference: string | null };
   differences: { reference: string; count: number; amount: number } | null;
   statement: { name: string; created_at: string } | null;
   openCases: number;
@@ -162,9 +163,12 @@ export function attention(merchantId: number, mode: Mode, at: Date): Attention {
      FROM transactions WHERE merchant_id = ? AND mode = ? AND status = 'failed' AND created_at >= ? GROUP BY failure_reason ORDER BY n DESC LIMIT 1`,
     [merchantId, mode, since, merchantId, mode, since],
   );
-  const dispute = get<{ n: number; respond_by: string | null }>(
-    "SELECT COUNT(*) AS n, MIN(respond_by) AS respond_by FROM disputes WHERE merchant_id = ? AND status IN ('evidence_needed', 'with_partner')",
-    [merchantId],
+  const dispute = get<{ n: number; respond_by: string | null; case_reference: string | null }>(
+    `SELECT COUNT(*) AS n, MIN(d.respond_by) AS respond_by,
+       (SELECT c.reference FROM disputes d2 JOIN cases c ON c.id = d2.case_id
+        WHERE d2.merchant_id = ? AND d2.status IN ('evidence_needed', 'with_partner') ORDER BY d2.respond_by LIMIT 1) AS case_reference
+     FROM disputes d WHERE d.merchant_id = ? AND d.status IN ('evidence_needed', 'with_partner')`,
+    [merchantId, merchantId],
   );
   const diff = get<{ reference: string; n: number; amount: number }>(
     `SELECT s.reference, COUNT(d.id) AS n, SUM(d.amount) AS amount FROM settlements s JOIN settlement_differences d ON d.settlement_id = s.id
@@ -178,7 +182,7 @@ export function attention(merchantId: number, mode: Mode, at: Date): Attention {
   return {
     failedToday: failure?.total ?? 0,
     topFailure: failure?.reason ?? null,
-    disputes: { count: dispute?.n ?? 0, respondBy: dispute?.respond_by ?? null },
+    disputes: { count: dispute?.n ?? 0, respondBy: dispute?.respond_by ?? null, caseReference: dispute?.case_reference ?? null },
     differences: diff ? { reference: diff.reference, count: diff.n, amount: diff.amount } : null,
     statement: statement ?? null,
     openCases: scalar<number>("SELECT COUNT(*) FROM cases WHERE merchant_id = ? AND status NOT IN ('resolved', 'closed')", [merchantId], 0),

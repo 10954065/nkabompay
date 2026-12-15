@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent, ReactNode, RefObject } from 'react';
 import { NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router';
-import { all, scalar } from '../db/core';
+import { all } from '../db/core';
 import type { NotificationRow } from '../db/types';
 import { downloadDatabase, resetDemoData } from '../db/browser';
 import { ago } from '../lib/dates';
 import { markNotificationsRead } from '../services/notify';
 import { merchantsForUser } from '../services/auth';
+import { openCaseCount } from '../services/support';
 import { useQuery } from '../hooks/useDb';
 import { useMerchant, useSession } from '../hooks/useSession';
 import { Icon, Logo } from './Icon';
@@ -146,10 +147,10 @@ function AccountMenu() {
 }
 
 function Sidebar({ open, onNavigate }: { open: boolean; onNavigate: () => void }) {
-  const { merchant } = useMerchant();
+  const { merchant, membership, user } = useMerchant();
   const openCases = useQuery(
-    () => scalar<number>("SELECT COUNT(*) FROM cases WHERE merchant_id = ? AND status NOT IN ('resolved', 'closed')", [merchant.id], 0),
-    [merchant.id],
+    () => openCaseCount(merchant.id, { userId: user.id, name: '', membership }),
+    [merchant.id, user.id, membership?.role],
   );
   const main: NavItem[] = [
     { to: '/', label: 'Overview', icon: 'overview' },

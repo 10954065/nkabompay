@@ -256,6 +256,7 @@ export interface CaseRow {
   owner_party: string;
   assignee: string | null;
   raised_by: string;
+  raised_by_user: number | null;
   transaction_id: number | null;
   settlement_id: number | null;
   incident_id: string | null;
@@ -266,6 +267,44 @@ export interface CaseRow {
   created_at: string;
   updated_at: string;
   resolved_at: string | null;
+}
+
+export interface CaseMessageRow {
+  id: number;
+  case_id: number;
+  author_kind: 'merchant' | 'staff' | 'partner' | 'system';
+  author_name: string;
+  body: string;
+  internal: 0 | 1;
+  created_at: string;
+}
+
+export interface CaseAttachmentRow {
+  id: number;
+  case_id: number;
+  message_id: number | null;
+  file_name: string;
+  file_size: number;
+  content_type: string;
+  uploaded_by: string;
+  uploaded_at: string;
+}
+
+export type DisputeStatus = 'evidence_needed' | 'with_partner' | 'won' | 'lost' | 'accepted';
+
+export interface DisputeRow {
+  id: number;
+  transaction_id: number;
+  merchant_id: number;
+  case_id: number;
+  reason: string;
+  amount: number;
+  status: DisputeStatus;
+  respond_by: string;
+  evidence: string | null;
+  evidence_at: string | null;
+  created_at: string;
+  decided_at: string | null;
 }
 
 export interface IncidentRow {

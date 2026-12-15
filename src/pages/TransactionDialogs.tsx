@@ -138,9 +138,9 @@ export function DeclineRefundDialog({ refund, actor, onClose, onDone }: DeclineD
   );
 }
 
-type ConcernDialogProps = { detail: TxnDetail; raisedBy: string; onClose: () => void; onDone: (reference: string) => void };
+type ConcernDialogProps = { detail: TxnDetail; raisedBy: string; raisedByUser: number; onClose: () => void; onDone: (reference: string) => void };
 
-export function ConcernDialog({ detail, raisedBy, onClose, onDone }: ConcernDialogProps) {
+export function ConcernDialog({ detail, raisedBy, raisedByUser, onClose, onDone }: ConcernDialogProps) {
   const route = CASE_ROUTES.payment;
   const [subject, setSubject] = useState(`Question about payment ${detail.txn.reference}`);
   const [description, setDescription] = useState('');
@@ -151,7 +151,7 @@ export function ConcernDialog({ detail, raisedBy, onClose, onDone }: ConcernDial
     setErrors(found);
     if (Object.keys(found).length) return;
     try {
-      onDone(openCase({ merchantId: detail.txn.merchant_id, topic: 'payment', subject, description, raisedBy, transactionId: detail.txn.id }));
+      onDone(openCase({ merchantId: detail.txn.merchant_id, topic: 'payment', subject, description, raisedBy, raisedByUser, transactionId: detail.txn.id }));
     } catch (e) {
       setErrors({ description: errorMessage(e) });
     }
