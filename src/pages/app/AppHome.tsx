@@ -32,8 +32,9 @@ export function AppHome() {
   const outletName = useQuery(() => (outletId === null ? null : (get<{ name: string }>('SELECT name FROM outlets WHERE id = ?', [outletId])?.name ?? null)), [outletId]);
   const unread = useQuery(() => scalar<number>("SELECT COUNT(*) FROM notifications WHERE merchant_id = ? AND audience = 'merchant' AND read_at IS NULL", [merchant.id], 0), [merchant.id]);
 
+  const canTake = allowed(membership, 'take_payments', mode);
   const actions: Action[] = [];
-  if (allowed(membership, 'take_payments', mode)) actions.push({ to: '/app/receive', label: 'Receive', icon: 'qr' });
+  if (canTake) actions.push({ to: '/app/receive', label: 'Receive', icon: 'qr' });
   if (allowed(membership, 'create_links', mode)) actions.push({ to: '/app/links', label: 'Share link', icon: 'link' });
   if (canView) actions.push({ to: '/app/reports', label: 'Reports', icon: 'reports' });
   const change = today ? changeText(today.change, at) : null;
@@ -59,7 +60,7 @@ export function AppHome() {
           <div className="app-collected">
             <span className="app-collected-label">Collected today</span>
             <span className="app-collected-amount num">{cedis(today.collected)}</span>
-            <span className="app-collected-meta">{[change, `${count(today.payments)} payments`].filter(Boolean).join(' · ')}</span>
+            <span className="app-collected-meta">{[change, `${count(today.payments)} ${today.payments === 1 ? 'payment' : 'payments'}`].filter(Boolean).join(' · ')}</span>
           </div>
         ) : (
           <p className="app-collected-meta">Your role does not include payment figures. Developers can switch to test data from the account menu.</p>
@@ -75,6 +76,14 @@ export function AppHome() {
         ) : null}
       </header>
 
+      {canTake ? (
+        <div className="app-tap-wrap">
+          <Link to="/app/tap" className="app-tap">
+            <Icon name="contactless" size={22} strokeWidth={2.2} />
+            Tap to pay with card or phone
+          </Link>
+        </div>
+      ) : null}
       {actions.length ? (
         <div className="app-actions" style={{ gridTemplateColumns: `repeat(${actions.length}, minmax(0, 1fr))` }}>
           {actions.map((a) => (

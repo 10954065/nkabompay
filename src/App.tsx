@@ -11,6 +11,7 @@ import { AppLinks, AppNotifications, AppSupport } from './pages/app/AppMore';
 import { AppPayment, AppPayments } from './pages/app/AppPayments';
 import { AppReceive } from './pages/app/AppReceive';
 import { AppLayout } from './pages/app/AppShell';
+import { AppTap } from './pages/app/AppTap';
 import { Checkout } from './pages/Checkout';
 import { Customers } from './pages/Customers';
 import { Developers } from './pages/Developers';
@@ -58,6 +59,7 @@ export function App() {
               <Route path="payments" element={<AppPayments />} />
               <Route path="payments/:reference" element={<AppPayment />} />
               <Route path="receive" element={<AppReceive />} />
+              <Route path="tap" element={<AppTap />} />
               <Route path="links" element={<AppLinks />} />
               <Route path="reports" element={<AppReports />} />
               <Route path="settlements" element={<AppSettlements />} />

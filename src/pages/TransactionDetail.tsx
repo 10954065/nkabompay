@@ -16,6 +16,7 @@ import { receiptFileName, receiptHtml } from '../services/receipts';
 import { approveRefund, isRequester } from '../services/refunds';
 import { supportAccess } from '../services/support';
 import type { Actor } from '../services/refunds';
+import { takenByName } from '../services/mobileApp';
 import { buildTimeline, collectedThrough, paidWith, refundTotals, transactionDetail } from '../services/transactions';
 import type { TxnDetail } from '../services/transactions';
 import { ConcernDialog, DeclineRefundDialog, RefundDialog } from './TransactionDialogs';
@@ -162,6 +163,7 @@ export function TransactionDetail() {
   const toast = useToast();
   const [dialog, setDialog] = useState<Dialog>(null);
   const detail = useQuery(() => transactionDetail(merchant.id, reference), [merchant.id, reference]);
+  const takenBy = useQuery(() => takenByName(detail?.txn.taken_by ?? null), [detail?.txn.taken_by]);
   const txnMode = detail?.txn.mode ?? 'live';
   const ownOutlet = outletScope(membership, 'view_transactions', txnMode);
   if (!detail || !allowed(membership, 'view_transactions', txnMode) || (ownOutlet !== null && detail.txn.outlet_id !== ownOutlet)) {
@@ -272,6 +274,7 @@ export function TransactionDetail() {
                 </Detail>
                 <Detail label="Channel">{detail.channelLabel}</Detail>
                 <Detail label="Collected through">{collectedThrough(detail)}</Detail>
+                {takenBy ? <Detail label="Taken by">{takenBy}</Detail> : null}
                 <Detail label="Outlet">{detail.outlet?.name ?? 'Online'}</Detail>
                 <Detail label="Outlet manager">{detail.outlet?.manager ?? 'Not set'}</Detail>
                 <Detail label="Customer">

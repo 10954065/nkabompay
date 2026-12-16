@@ -387,7 +387,8 @@ export function collectedThrough(d: Pick<TxnDetail, 'txn' | 'counter' | 'link'>)
     case 'link':
       return d.link ? `Payment link · ${d.link.name}` : 'Payment link';
     case 'tap_to_pay':
-      return counter ? `Tap to Pay on ${counter}` : 'Tap to Pay';
+      // Tap to Pay counters are named after the phone, such as "Esi's phone · Tap to Pay".
+      return counter ? `Tap to Pay on ${counter.replace(/ · Tap to Pay$/, '')}` : 'Tap to Pay';
     case 'card_terminal':
       return counter ? `Card machine at ${counter}` : 'Card machine';
     default:

@@ -103,10 +103,10 @@ export function AppHeader({ title, back, right }: HeaderProps) {
 }
 
 /** A scrolling screen, with the tab bar under it on the main screens. */
-export function AppScreen({ children, tabs = false, footer }: { children: ReactNode; tabs?: boolean; footer?: ReactNode }) {
+export function AppScreen({ children, tabs = false, footer, className }: { children: ReactNode; tabs?: boolean; footer?: ReactNode; className?: string }) {
   return (
     <>
-      <main className="app-body">{children}</main>
+      <main className={className ? `app-body ${className}` : 'app-body'}>{children}</main>
       {footer ? <div className="app-foot">{footer}</div> : null}
       {tabs ? <AppTabs /> : null}
     </>

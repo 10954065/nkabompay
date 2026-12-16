@@ -38,10 +38,10 @@ type Stage = { kind: 'amount' } | { kind: 'collect' } | { kind: 'result'; refere
 type Prompt = { reference: string; phone: string; sentAt: number };
 
 /** The counter this phone takes payments for, remembered per person. */
-function useCounter(actor: AppActor, mode: Mode, merchantId: number) {
+function useCounter(actor: AppActor, mode: Mode, merchantId: number, requested: number | null) {
   const key = `nkabompay.appCounter.${merchantId}.${actor.userId}`;
   const counters = useQuery(() => appCounters(actor, mode), [actor.userId, actor.membership?.role, actor.membership?.outlet_id, mode]);
-  const [chosen, setChosen] = useState<number | null>(() => Number(localStorage.getItem(key)) || null);
+  const [chosen, setChosen] = useState<number | null>(() => requested ?? (Number(localStorage.getItem(key)) || null));
   const counter = counters.find((c) => c.id === chosen) ?? counters[0] ?? null;
   const choose = (id: number): void => {
     localStorage.setItem(key, String(id));
@@ -80,11 +80,17 @@ function CounterSheet({ counters, current, onPick, onClose }: { counters: AppCou
 export function AppReceive() {
   const { actor, merchant, membership, mode } = useAppActor();
   const [params] = useSearchParams();
+  // Tap to Pay hands over the amount, its counter and the way the customer wants to pay.
+  const requested = Number(params.get('counter')) || null;
+  const { counter, counters, choose } = useCounter(actor, mode, merchant.id, requested);
   const [amount, setAmount] = useState(() => presetAmount(params.get('amount')) ?? 0);
-  const [note, setNote] = useState('');
-  const [stage, setStage] = useState<Stage>({ kind: 'amount' });
+  const [note, setNote] = useState(() => (params.get('note') ?? '').slice(0, 80));
+  // Straight to the QR code only when the counter asked for is one this person can use; otherwise they check it first.
+  const [stage, setStage] = useState<Stage>(() =>
+    params.get('go') === '1' && presetAmount(params.get('amount')) && counters.some((c) => c.id === requested) ? { kind: 'collect' } : { kind: 'amount' },
+  );
   const [picking, setPicking] = useState(false);
-  const { counter, counters, choose } = useCounter(actor, mode, merchant.id);
+  const focusPhone = params.get('focus') === 'phone';
   const finish = useCallback((reference: string) => setStage({ kind: 'result', reference }), []);
   const problem = useQuery(() => (counter && amount >= 100 ? counterProblem(actor, mode, counter.id, amount) : null), [counter?.id, amount, mode, actor.userId]);
 
@@ -117,7 +123,7 @@ export function AppReceive() {
 
   if (stage.kind === 'result') return <ResultStage reference={stage.reference} onRetry={collect} onNew={restart} />;
   if (stage.kind === 'collect') {
-    return <CollectStage actor={actor} mode={mode} counter={counter} amount={amount} note={note} onBack={() => setStage({ kind: 'amount' })} onDone={finish} />;
+    return <CollectStage actor={actor} mode={mode} counter={counter} amount={amount} note={note} focusPhone={focusPhone} onBack={() => setStage({ kind: 'amount' })} onDone={finish} />;
   }
   const ready = amount >= 100 && !problem;
   return (
@@ -154,12 +160,13 @@ type CollectProps = {
   counter: AppCounter;
   amount: number;
   note: string;
+  focusPhone: boolean;
   onBack: () => void;
   onDone: (reference: string) => void;
 };
 
 /** The QR code for the amount, and the mobile money prompt as the other way to pay. */
-function CollectStage({ actor, mode, counter, amount, note, onBack, onDone }: CollectProps) {
+function CollectStage({ actor, mode, counter, amount, note, focusPhone, onBack, onDone }: CollectProps) {
   const [phone, setPhone] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [prompt, setPrompt] = useState<Prompt | null>(null);
@@ -249,6 +256,7 @@ function CollectStage({ actor, mode, counter, amount, note, onBack, onDone }: Co
                 inputMode="tel"
                 autoComplete="off"
                 placeholder="024 551 9087"
+                autoFocus={focusPhone}
                 value={phone}
                 disabled={prompt !== null}
                 onChange={(e) => setPhone(e.target.value)}

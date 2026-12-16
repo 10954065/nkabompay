@@ -129,7 +129,7 @@ export interface AppCounter {
   outlet_name: string;
 }
 
-/** Counters this person can take payments at, in the order the outlets opened. */
+/** Counters this person can take payments at, in the order the outlets opened. Another person's Tap to Pay phone is left out. */
 export function appCounters(actor: AppActor, mode: Mode): AppCounter[] {
   const merchantId = actor.membership?.merchant_id;
   if (!merchantId || access(actor.membership, 'take_payments', mode) === 'no') return [];
@@ -139,8 +139,9 @@ export function appCounters(actor: AppActor, mode: Mode): AppCounter[] {
     `SELECT k.id, k.name, k.method, k.qr_code, o.id AS outlet_id, o.name AS outlet_name
      FROM counters k JOIN outlets o ON o.id = k.outlet_id
      WHERE o.merchant_id = ? AND o.status <> 'closed' AND k.status = 'active' AND k.method IN (${methods}) ${outlet !== null ? 'AND o.id = ?' : ''}
+       AND NOT EXISTS (SELECT 1 FROM tap_devices d WHERE d.counter_id = k.id AND d.status <> 'removed' AND d.user_id <> ?)
      ORDER BY o.id, k.id`,
-    outlet !== null ? [merchantId, ...PHONE_METHODS, outlet] : [merchantId, ...PHONE_METHODS],
+    outlet !== null ? [merchantId, ...PHONE_METHODS, outlet, actor.userId] : [merchantId, ...PHONE_METHODS, actor.userId],
   );
 }
 

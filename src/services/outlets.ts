@@ -244,7 +244,7 @@ export function counterErrors(input: NewCounter, scopeOutlet: number | null): Re
   return errors;
 }
 
-function newCounterCode(): string {
+export function newCounterCode(): string {
   for (;;) {
     const code = `q${randomString(9, CODE_ALPHABET)}`;
     if (!get('SELECT 1 FROM counters WHERE qr_code = ?', [code])) return code;

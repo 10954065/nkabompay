@@ -363,6 +363,25 @@ CREATE INDEX idx_transactions_settlement ON transactions (settlement_id);
 CREATE INDEX idx_transactions_created ON transactions (created_at);
 CREATE INDEX idx_transactions_sale ON transactions (sale_token) WHERE sale_token IS NOT NULL;
 
+-- Phones set up for Tap to Pay: one per person per phone, with that person's staff PIN.
+CREATE TABLE tap_devices (
+  id           INTEGER PRIMARY KEY,
+  merchant_id  INTEGER NOT NULL REFERENCES merchants (id) ON DELETE CASCADE,
+  user_id      INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+  counter_id   INTEGER NOT NULL REFERENCES counters (id),
+  -- A random id the phone keeps; a phone set up again gets a new row.
+  device_key   TEXT NOT NULL,
+  label        TEXT NOT NULL,
+  pin_hash     TEXT NOT NULL,
+  pin_salt     TEXT NOT NULL,
+  failed_pins  INTEGER NOT NULL DEFAULT 0,
+  status       TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'locked', 'removed')),
+  enabled_at   TEXT NOT NULL,
+  unlocked_at  TEXT,
+  last_sale_at TEXT
+);
+CREATE UNIQUE INDEX idx_tap_devices_key ON tap_devices (device_key) WHERE status <> 'removed';
+
 CREATE TABLE refunds (
   id             INTEGER PRIMARY KEY,
   reference      TEXT NOT NULL UNIQUE,

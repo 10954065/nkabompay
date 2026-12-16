@@ -4401,6 +4401,369 @@ html:has(.app-phone) {
   vertical-align: middle;
 }
 
+/* Tap to Pay */
+.app-tap-wrap {
+  padding: 16px 20px 0;
+}
+.app-tap-wrap + .app-actions {
+  padding-top: 12px;
+}
+.app-tap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 56px;
+  border-radius: 14px;
+  background: var(--green);
+  color: #fff;
+  font-size: 16px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color 150ms ease, transform 120ms ease;
+}
+.app-tap:hover {
+  background: var(--green-dark);
+}
+.app-tap:active {
+  transform: scale(0.98);
+}
+.app-tap:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+.tap-methods {
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 12px 20px 0;
+  padding: 3px;
+  border-radius: 10px;
+  background: #f2f4f7;
+}
+.tap-methods button {
+  height: 36px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--slate);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.tap-methods button[aria-selected='true'] {
+  background: var(--panel);
+  color: var(--green);
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.08);
+}
+.app-body:has(.tap-methods),
+.app-body:has(.tap-pin),
+.app-body:has(.tap-unlock),
+.app-body:has(.tap-setup) {
+  background: var(--panel);
+}
+.app-body.tap-dark {
+  background: var(--forest);
+  color: #fff;
+}
+.tap-ready {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: calc(24px + env(safe-area-inset-top)) 20px 0;
+  text-align: center;
+}
+.tap-here {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  margin-bottom: 24px;
+  color: #8fd3b1;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.tap-here-arrow {
+  transform: rotate(-90deg);
+}
+.tap-amount {
+  font-size: 44px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+.tap-rings {
+  position: relative;
+  flex: none;
+  width: 180px;
+  height: 180px;
+  margin: 36px 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.tap-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid var(--green-light);
+  animation: tap-pulse 1.8s ease-out infinite;
+}
+.tap-ring.late {
+  animation-delay: 0.9s;
+}
+@keyframes tap-pulse {
+  0% {
+    transform: scale(0.62);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(1.08);
+    opacity: 0;
+  }
+}
+.tap-core {
+  position: relative;
+  width: 110px;
+  height: 110px;
+  border-radius: 50%;
+  background: var(--forest-2);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.tap-instruction {
+  margin: 0 12px 8px;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.tap-ready-foot {
+  margin-top: auto;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 20px 0 calc(20px + env(safe-area-inset-bottom));
+}
+.tap-demo {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border: 1px dashed #3c6a5b;
+  border-radius: 12px;
+}
+.tap-demo-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--side-label);
+}
+.tap-demo-main,
+.tap-demo-alt,
+.tap-cancel {
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.tap-demo-main {
+  height: 48px;
+  border: 0;
+  border-radius: 10px;
+  background: #fff;
+  color: var(--forest);
+  font-size: 15px;
+}
+.tap-demo-alt {
+  height: 44px;
+  border: 1px solid #3c6a5b;
+  border-radius: 10px;
+  background: transparent;
+  color: #fff;
+  font-size: 14px;
+}
+.tap-cancel {
+  height: 44px;
+  border: 0;
+  background: transparent;
+  color: var(--side-text);
+  font-size: 14px;
+}
+.tap-demo-main:focus-visible,
+.tap-demo-alt:focus-visible,
+.tap-cancel:focus-visible {
+  outline: 2px solid #8fd3b1;
+  outline-offset: 2px;
+}
+.tap-processing {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding: 24px;
+  text-align: center;
+}
+.tap-spinner {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  border: 5px solid var(--forest-line);
+  border-top-color: var(--green-light);
+  animation: tap-spin 0.9s linear infinite;
+}
+@keyframes tap-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.tap-processing-title {
+  font-size: 20px;
+  font-weight: 600;
+}
+.tap-pin {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: calc(24px + env(safe-area-inset-top)) 20px 16px;
+  text-align: center;
+}
+.tap-handover {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--warn-bg);
+  color: var(--warn-fg);
+  font-size: 12px;
+  font-weight: 700;
+}
+.tap-pin-ask {
+  margin-top: 12px;
+  font-size: 18px;
+  font-weight: 600;
+}
+.pin-dots {
+  display: flex;
+  gap: 14px;
+  margin: 12px 0;
+}
+.pin-dots span {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid #a9b1be;
+  box-sizing: border-box;
+}
+.pin-dots span.on {
+  background: var(--ink);
+  border-color: var(--ink);
+}
+.tap-setup {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px;
+}
+.tap-setup-title {
+  font-size: 22px;
+  font-weight: 600;
+}
+.tap-setup-icon {
+  align-self: center;
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  background: var(--ok-bg);
+  color: var(--green);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.tap-checks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.tap-checks li {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+.tap-check-mark {
+  width: 24px;
+  height: 24px;
+  flex: none;
+  border-radius: 50%;
+  border: 2px solid var(--line);
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 200ms ease, border-color 200ms ease;
+}
+.tap-checks li.done .tap-check-mark {
+  background: var(--green);
+  border-color: var(--green);
+}
+.tap-checks li.failed .tap-check-mark {
+  background: var(--bad-fg);
+  border-color: var(--bad-fg);
+}
+.tap-unlock {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 24px 20px;
+}
+/* Short phones keep the whole tap screen in view. */
+@media (max-height: 720px) {
+  .tap-here {
+    margin-bottom: 12px;
+  }
+  .tap-rings {
+    width: 148px;
+    height: 148px;
+    margin: 20px 0;
+  }
+  .tap-core {
+    width: 92px;
+    height: 92px;
+  }
+  .tap-amount {
+    font-size: 38px;
+  }
+}
+/* Endless motion stops for people who ask for less; the screens still read without it. */
+@media (prefers-reduced-motion: reduce) {
+  .tap-ring,
+  .tap-spinner,
+  .app-wait-dot {
+    animation: none !important;
+  }
+  .tap-ring.late {
+    display: none;
+  }
+}
+
 /* Sheets and the demo inbox button sit above the app's own bottom bar on phones. */
 @media (max-width: 639px) {
   body:has(.app-phone) .overlay {

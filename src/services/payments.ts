@@ -235,7 +235,11 @@ function failureReason(outcome: Outcome, channel: ChannelRow, mode: Mode, degrad
  * Records the partner's answer for a pending payment: fees, partner reference,
  * receipt to the payer and webhook events. Returns the updated transaction.
  */
-export function completePayment(reference: string, outcome: Outcome, options: { at?: Date; rawContact?: string; notifyPayer?: boolean } = {}): TransactionRow {
+export function completePayment(
+  reference: string,
+  outcome: Outcome,
+  options: { at?: Date; rawContact?: string; notifyPayer?: boolean; reason?: string } = {},
+): TransactionRow {
   const at = options.at ?? now();
   return transaction(() => {
     const txn = getTransactionByReference(reference);
@@ -252,7 +256,7 @@ export function completePayment(reference: string, outcome: Outcome, options: { 
       );
     } else {
       run("UPDATE transactions SET status = 'failed', failure_reason = ?, incident_id = ?, completed_at = ? WHERE id = ?", [
-        failureReason(outcome, channel, txn.mode, incident !== null),
+        options.reason ?? failureReason(outcome, channel, txn.mode, incident !== null),
         incident,
         completedAt,
         txn.id,
@@ -278,11 +282,17 @@ function sendReceipt(txn: TransactionRow, rawContact: string | undefined): void 
   if (email) sendMessage('email', email, body, { subject: `Your receipt from ${name}`, merchantId: txn.merchant_id });
 }
 
-/** Marks prompts nobody answered as failed, the way the PSP partner does after the 60-second window. */
+/** Why a Tap to Pay sale closed on its own: the screen was left before the card's bank was asked. */
+export const UNFINISHED_TAP = 'Left unfinished at the counter, so nothing was charged';
+
+/**
+ * Marks prompts nobody answered as failed, the way the PSP partner does after the 60-second window.
+ * Tap to Pay sales left half way (the app closed on the PIN screen) close the same way.
+ */
 export function expireStalePayments(at: Date = now()): number {
   const cutoff = addMinutes(at, -3).toISOString();
-  const stale = all<{ reference: string }>("SELECT reference FROM transactions WHERE status = 'pending' AND created_at < ?", [cutoff]);
-  stale.forEach((row) => completePayment(row.reference, 'timeout', { at }));
+  const stale = all<{ reference: string; source: TxnSource }>("SELECT reference, source FROM transactions WHERE status = 'pending' AND created_at < ?", [cutoff]);
+  stale.forEach((row) => completePayment(row.reference, 'timeout', { at, reason: row.source === 'tap_to_pay' ? UNFINISHED_TAP : undefined }));
   return stale.length;
 }
 
